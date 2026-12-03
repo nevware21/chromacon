@@ -806,6 +806,9 @@ describe("detectColorSupport arguments and NO_COLOR", () => {
     var orgNavigator: any;
     var theProcess: any;
 
+    // Before the process is replaced
+    var isNodeRuntime = isNode();
+
     function _detect(env: any, argv: string[]): ColorLevel {
         theProcess = { platform: "linux", env: env, argv: ["node", "app.js"].concat(argv) };
         _resetRuntime();
@@ -865,6 +868,37 @@ describe("detectColorSupport arguments and NO_COLOR", () => {
         assert.equals(_detect({ TEAMCITY_VERSION: "8.0.1" }, ["--color"]), ColorLevel.Basic);
     });
 
+    it("should use the basic level of --color=<level>, rather than a higher detected level", () => {
+        ["--color=16", "--color=1", "--color=basic", "--color=ansi", "--color=ansi16", "--color=BASIC", "--colors=16", "--colors=basic"].forEach((arg) => {
+            assert.equals(_detect({ COLORTERM: "truecolor" }, [arg]), ColorLevel.Basic, arg + " with COLORTERM");
+            assert.equals(_detect({ TERM: "xterm-256color" }, [arg]), ColorLevel.Basic, arg + " with TERM");
+            assert.equals(_detect({ CI: "true", GITHUB_ACTIONS: "true" }, [arg]), ColorLevel.Basic, arg + " with CI");
+            assert.equals(_detect({ TERM: "dumb" }, [arg]), ColorLevel.Basic, arg + " with a dumb terminal");
+            assert.equals(_detect({ NO_COLOR: "1" }, [arg]), ColorLevel.Basic, arg + " with NO_COLOR");
+            assert.equals(_detect({}, [arg]), ColorLevel.Basic, arg);
+
+            // Still overridden by FORCE_COLOR and --no-color
+            assert.equals(_detect({ FORCE_COLOR: "3" }, [arg]), ColorLevel.Rgb, arg + " with FORCE_COLOR");
+            assert.equals(_detect({ COLORTERM: "truecolor" }, [arg, "--no-color"]), ColorLevel.None, arg + " with --no-color");
+        });
+    });
+
+    it("should use a --color value that is not a level as the minimum level", () => {
+        ["--color", "--color=true", "--color=always", "--color=", "--color=unknown", "--colors", "--colors=true"].forEach((arg) => {
+            assert.equals(_detect({ COLORTERM: "truecolor" }, [arg]), ColorLevel.Rgb, arg + " with COLORTERM");
+            assert.equals(_detect({ TERM: "xterm-256color" }, [arg]), ColorLevel.Ansi256, arg + " with TERM");
+            assert.equals(_detect({ TERM: "dumb" }, [arg]), ColorLevel.Basic, arg + " with a dumb terminal");
+            assert.equals(_detect({ NO_COLOR: "1" }, [arg]), ColorLevel.Basic, arg + " with NO_COLOR");
+            assert.equals(_detect({}, [arg]), ColorLevel.Basic, arg);
+        });
+    });
+
+    it("should use the basic level when FORCE_COLOR only turns the colors on", () => {
+        ["", "true", "always", "unknown", "1", "16", "basic"].forEach((value) => {
+            assert.equals(_detect({ FORCE_COLOR: value, COLORTERM: "truecolor" }, []), ColorLevel.Basic, "FORCE_COLOR=" + value);
+        });
+    });
+
     it("should read the Windows version with the require() of the main module, without getBuiltinModule", () => {
         theProcess = {
             platform: "win32",
@@ -874,10 +908,42 @@ describe("detectColorSupport arguments and NO_COLOR", () => {
         };
         _resetRuntime();
         assert.equals(_detectColorSupport(), ColorLevel.Rgb);
+    });
 
-        // Without either, the version is not known
-        theProcess = { platform: "win32", env: {}, argv: [] };
-        _resetRuntime();
-        assert.equals(_detectColorSupport(), ColorLevel.None);
+    it("should read the Windows version with the CommonJS module, without getBuiltinModule or the main module's require()", () => {
+        // Like an app that is an ES module with Node 18 (or Node 20 before 20.16), which has neither of them
+        let procs: any[] = [
+            { platform: "win32", env: {}, argv: [] },
+            { platform: "win32", env: {}, argv: [], mainModule: null },
+            { platform: "win32", env: {}, argv: [], mainModule: {} }
+        ];
+
+        if (isNodeRuntime) {
+            // eslint-disable-next-line @typescript-eslint/no-var-requires
+            let os = require("os");
+            let orgRelease = os.release;
+            try {
+                procs.forEach((proc) => {
+                    theProcess = proc;
+
+                    os.release = () => "10.0.14931";
+                    _resetRuntime();
+                    assert.equals(_detectColorSupport(), ColorLevel.Rgb);
+
+                    os.release = () => "10.0.10586";
+                    _resetRuntime();
+                    assert.equals(_detectColorSupport(), ColorLevel.Ansi256);
+                });
+            } finally {
+                os.release = orgRelease;
+            }
+        } else {
+            // Without a CommonJS module that can load "os" (e.g. a browser) the version is not known
+            procs.forEach((proc) => {
+                theProcess = proc;
+                _resetRuntime();
+                assert.equals(_detectColorSupport(), ColorLevel.None);
+            });
+        }
     });
 });

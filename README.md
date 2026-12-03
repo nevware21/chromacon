@@ -21,7 +21,7 @@ npm install @nevware21/chromacon --save
 
 **Recommended Version Specification:**
 ```json
-"@nevware21/chromacon": ">= 0.2.0 < 2.x"
+"@nevware21/chromacon": ">= 0.1.4 < 2.x"
 ```
 
 ### Key Features
@@ -178,7 +178,7 @@ Chromacon automatically detects and adapts to different color support levels:
 
 In node, the color level is detected from (in order):
 - the `FORCE_COLOR` environment variable (e.g. `FORCE_COLOR=1`, `FORCE_COLOR=256` or `FORCE_COLOR=16m`);
-- the `--no-color` (or `--no-colors`) argument, which disables the colors, and the `--color=<level>` (or `--colors=<level>`) argument, e.g. `--color=256`, `--color=16m` or `--color=false`, while `--color` is the minimum level (the rest of the detection may find a higher level);
+- the `--no-color` (or `--no-colors`) argument, which disables the colors, and the `--color=<level>` (or `--colors=<level>`) argument, e.g. `--color=16`, `--color=256`, `--color=16m` or `--color=false`, while `--color` (or `--color=true`) is the minimum level (the rest of the detection may find a higher level);
 - the `NO_COLOR` environment variable, which disables the colors when it's not empty (see [no-color.org](https://no-color.org)), unless an argument enables them;
 - the CI service, the terminal (`TERM`, `COLORTERM`, `TERM_PROGRAM`) and the Windows version.
 

@@ -24,6 +24,7 @@
 ### ANSI Parsing and Colors
 
 - **Style Parsing**: `parseAnsiStyles()` and the streaming `createAnsiStyleParser()` (with `end()` for the rest of the output) return the styled runs of ANSI output (including OSC 8 links), with the `AnsiColor`, `AnsiColorMap`, `IAnsiStyle`, `IAnsiStyledRun` and `IAnsiStyleParser` types, and `getSgrName()` names an SGR code
+  - See [#278: Add a parser that resolves ANSI SGR codes into styled text runs](https://github.com/nevware21/chromacon/issues/278)
 - **Color Helpers**: `ansi256ToRgb()`, `rgbToAnsi256()`, `ansiColorToCss()`, `hexToRgb()`, `DEFAULT_ANSI_PALETTE`, `AnsiPalette`, `IRgb`, and the `CsiBaseColors`, `Csi256BaseColors` and `CsiOffsets` enums
 
 ### Packaging
@@ -47,7 +48,7 @@
 - **escapeAnsi**: also escapes any ESC or 8-bit introducer that is not a part of a complete escape sequence
 - **Nested formatting**: restores the outer style after compound codes (e.g. `0;32`), off codes with leading zeros and 8-bit codes, turns off a nested `dim()` (or `bold()`) before the outer one is restored, as they share the off code (e.g. the " c" of `bold(red("a " + dim("b") + " c"))` is no longer dim), restores the underline after the colon form that turns it off (`4:0`), no longer treats a sequence with a private marker (e.g. `ESC[>4;2m`) as a reset, and no longer writes a redundant code when the nested style is turned off at the end (e.g. `bold("Hello " + dim("World"))`) or repeats the codes when the formatted text is nested again
 - **Values**: every value is formatted as its string, and `null` and `undefined` as an empty string
-- **Color detection**: `NO_COLOR` (when it's not empty) disables the colors, `--no-color` and `--color=false` now disable them, and `--color=<level>` (e.g. `--color=256`) is no longer replaced by the detected level, the Windows version is also detected in an ES module
+- **Color detection**: `NO_COLOR` (when it's not empty) disables the colors, `--no-color` and `--color=false` now disable them, and `--color=<level>` (e.g. `--color=16` or `--color=256`) is no longer replaced by the detected level, the Windows version is also detected in an ES module
 
 ## Breaking Changes
 
@@ -104,7 +105,7 @@
   - [#128: Update auto-approve conditions for PRs](https://github.com/nevware21/chromacon/pull/128)
   - [#127: Update GitHub Actions workflow for Rush version sync](https://github.com/nevware21/chromacon/pull/127)
   - [#126: Bump @microsoft/rush from 5.164.0 to 5.165.0](https://github.com/nevware21/chromacon/pull/126)
-- **Full Changelog**: https://github.com/nevware21/chromacon/compare/v0.1.3...v0.1.4
+- **Full Changelog**: https://github.com/nevware21/chromacon/compare/0.1.3...0.1.4
 
 ---
 
@@ -161,7 +162,7 @@
   - [#114: Bump @microsoft/rush from 5.163.0 to 5.164.0](https://github.com/nevware21/chromacon/pull/114)
   - [#109: Bump peter-evans/rebase from 2 to 4](https://github.com/nevware21/chromacon/pull/109)
   - [#105: Bump puppeteer from 24.32.1 to 24.33.0 in the puppeteer group](https://github.com/nevware21/chromacon/pull/105)
-- **Full Changelog**: https://github.com/nevware21/chromacon/compare/v0.1.2...v0.1.3
+- **Full Changelog**: https://github.com/nevware21/chromacon/compare/0.1.2...0.1.3
 
 ---
 
@@ -180,7 +181,7 @@
 
 - **Pull Requests & Issues**:
   - [#98: Add normal style (sets the normal intensity)](https://github.com/nevware21/chromacon/pull/98)
-- **Full Changelog**: https://github.com/nevware21/chromacon/compare/v0.1.1...v0.1.2
+- **Full Changelog**: https://github.com/nevware21/chromacon/compare/0.1.1...0.1.2
 
 ---
 
@@ -200,7 +201,7 @@
 
 ### Links
 
-- **Full Changelog**: https://github.com/nevware21/chromacon/compare/v0.1.0...v0.1.1
+- **Full Changelog**: https://github.com/nevware21/chromacon/compare/0.1.0...0.1.1
 
 ---
 
@@ -288,4 +289,4 @@ This is the first release of **@nevware21/chromacon** - a powerful, TypeScript/J
 
 ---
 
-**Full Changelog**: https://github.com/nevware21/chromacon/commits/v0.1.0
+**Full Changelog**: https://github.com/nevware21/chromacon/commits/0.1.0

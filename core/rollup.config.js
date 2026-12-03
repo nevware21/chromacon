@@ -151,7 +151,7 @@ function sourcemapTransformer(options) {
             return "https://" + url;
         }
 
-        let srcPath = normalizePath.replace(/\.\.\//g, "");
+        let srcPath = normalizePath.replace(/^(?:\.\.\/)+/, "");
         if (srcPath.startsWith("src/")) {
             return githubRawUrl + "core/" + srcPath;
         }

@@ -1,7 +1,7 @@
 {
     "name": "@nevware21/chromacon-themes",
     "description": "All of the themes for @nevware21/chromacon (HTML, Markdown, low-light, color blind, green, amber, white and plain), registers every theme when loaded.",
-    "version": "0.2.0",
+    "version": "0.1.4",
     "homepage": "https://github.com/nevware21/chromacon",
     "sideEffects": true,
     "license": "MIT",
@@ -84,18 +84,18 @@
         "dtsgen": "api-extractor run --local --verbose"
     },
     "dependencies": {
-        "@nevware21/chromacon-html": ">= 0.2.0 < 2.x",
-        "@nevware21/chromacon-markdown": ">= 0.2.0 < 2.x",
-        "@nevware21/chromacon-palette": ">= 0.2.0 < 2.x",
-        "@nevware21/chromacon-phosphor": ">= 0.2.0 < 2.x",
-        "@nevware21/chromacon-plain": ">= 0.2.0 < 2.x",
+        "@nevware21/chromacon-html": ">= 0.1.4 < 2.x",
+        "@nevware21/chromacon-markdown": ">= 0.1.4 < 2.x",
+        "@nevware21/chromacon-palette": ">= 0.1.4 < 2.x",
+        "@nevware21/chromacon-phosphor": ">= 0.1.4 < 2.x",
+        "@nevware21/chromacon-plain": ">= 0.1.4 < 2.x",
         "@nevware21/ts-utils": ">= 0.20.1 < 2.x"
     },
     "peerDependencies": {
-        "@nevware21/chromacon": ">= 0.2.0 < 2.x"
+        "@nevware21/chromacon": ">= 0.1.4 < 2.x"
     },
     "devDependencies": {
-        "@nevware21/chromacon": ">= 0.2.0 < 2.x",
+        "@nevware21/chromacon": ">= 0.1.4 < 2.x",
         "@microsoft/api-extractor": "^7.34.4",
         "@nevware21/coverage-tools": ">= 0.1.4 < 2.x",
         "@nevware21/ts-preproc": ">= 0.1.4 < 2.x",
@@ -124,10 +124,10 @@
         "karma-coverage": "^2.2.0",
         "mocha": "^10.0.0",
         "nyc": "^18.0.0",
-        "puppeteer": "25.16.0",
+        "puppeteer": "25.19.0",
         "rollup": "^4.53.3",
         "rollup-plugin-minify-es": "^1.1.1",
-        "rollup-plugin-istanbul": "^5.0.0",
+        "rollup-plugin-istanbul": "^6.0.0",
         "rollup-plugin-cleanup": "^3.2.1",
         "rollup-plugin-sourcemaps": "^0.6.3",
         "sinon": "^22.0.0",

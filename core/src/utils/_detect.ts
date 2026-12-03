@@ -19,9 +19,9 @@ const CI_COLORS = {
 /**
  * Returns the level of the argument (e.g. `--color` or `--color=256`), or of its plural form (`--colors`).
  */
-function _argLevel(flag: string, defValue: ColorLevel): ColorLevel | undefined {
-    let level = parseArgFlag(flag, defValue);
-    return isUndefined(level) ? parseArgFlag(flag + "s", defValue) : level;
+function _argLevel(flag: string, defValue: ColorLevel, onLevel?: ColorLevel): ColorLevel | undefined {
+    let level = parseArgFlag(flag, defValue, onLevel);
+    return isUndefined(level) ? parseArgFlag(flag + "s", defValue, onLevel) : level;
 }
 
 /**
@@ -75,15 +75,17 @@ export function _detectColorSupport(): ColorLevel {
         }
     
         // The arguments override the environment: --no-color (or --color=false) disables the colors, a level (e.g.
-        // --color=256 or --color=16m) is used as is, and --color (or --color=true) is the minimum level
-        colorLevel = _argLevel("color", ColorLevel.Basic);
-        if (colorLevel === ColorLevel.None || _argLevel("no-color", ColorLevel.None) === ColorLevel.None) {
+        // --color=16, --color=256 or --color=16m) is used as is, and --color (or --color=true) is the minimum level
+        let argLevel = _argLevel("color", ColorLevel.AutoDetect, ColorLevel.AutoDetect);
+        if (argLevel === ColorLevel.None || _argLevel("no-color", ColorLevel.None) === ColorLevel.None) {
             // Explicitly Disabled
             return ColorLevel.None;
         }
 
-        if ((colorLevel as ColorLevel) > ColorLevel.Basic) {
-            return colorLevel as ColorLevel;
+        if (argLevel === ColorLevel.AutoDetect) {
+            colorLevel = ColorLevel.Basic;
+        } else if (!isUndefined(argLevel)) {
+            return argLevel;
         }
 
         // NO_COLOR (when it's not empty) disables the colors, unless an argument enables them (https://no-color.org)
