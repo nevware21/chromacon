@@ -27,7 +27,7 @@ import { isFunction } from "@nevware21/ts-utils";
 //   /\x1bO[\x20-\x7f]/
 //   /\x8f[\x20-\x7f]/
 // DCS - Device Control String Sequence: ESC P ... ST or \x90 ... ST
-//   - terminated by a BEL (0x07), ST (0x9C), or ESC \ (0x1B 0x5C)
+//   - terminated by ST (0x9C), or ESC \ (0x1B 0x5C), a BEL is a part of the payload (it only ends an OSC)
 //   /\x1bP[\x08-\x0d\x20-\x7e]*(?:[\x07\x9c]|\x1b\\)
 // CSI - Control Sequence Introducer ESC [ ... or \x9b ...
 // - terminated by a character in the range 0x40–0x7E
@@ -36,13 +36,13 @@ import { isFunction } from "@nevware21/ts-utils";
 //   - terminated by a BEL (0x07), ST (0x9C), or ESC \ (0x1B 0x5C)
 //   /\x1b\][x08-\x0d\x20-\x7e]*(?:[\x07\x9c]|\x1b\\)
 // SOS - Start of String Sequence: ESC X ... or \x98 ...
-//   - terminated by a BEL (0x07), ST (0x9C), or ESC \ (0x1B 0x5C)
+//   - terminated by ST (0x9C), or ESC \ (0x1B 0x5C)
 //   /\x1bX[^\x9c\x07\x1b]*(?:[\x07\x9c]|\x1b\\)
 // PM - Privacy Message Sequence: ESC ^ ... or \x9e ...
-//   - terminated by a BEL (0x07), ST (0x9C), or ESC \ (0x1B 0x5C)
+//   - terminated by ST (0x9C), or ESC \ (0x1B 0x5C)
 //   /\x1b\^[x08-\x0d\x20-\x7e]*(?:[\x07\x9c]|\x1b\\)
 // APC - Application Program Command Sequence: ESC _ ... or \x9f ...
-//   - terminated by a BEL (0x07), ST (0x9C), or ESC \ (0x1B 0x5C)
+//   - terminated by ST (0x9C), or ESC \ (0x1B 0x5C)
 //   /\x1b_[x08-\x0d\x20-\x7e]*(?:[\x07\x9c]|\x1b\\)
 // SCI - Single Character Introducer: ESC Z ... or \x9a ...
 //   - single character in the range 0x20–0x7e or 0x08–0x0d
@@ -98,16 +98,46 @@ import { isFunction } from "@nevware21/ts-utils";
 // Fs sequence: ESC 0x60—0x7E  (`a-z{|}~)
 // nF Sequence: ESC 0x20—0x2F ... ( !"#$%&'()*+,-./)+  0x30-0x7E (0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\]^_`a-z{|}~)
 
+/**
+ * @internal
+ * Matches the ANSI escape sequences, shared by stripAnsi, replaceAnsi, matchAnsi and parseAnsi. Like a terminal:
+ * - a CSI or a string (OSC, DCS, SOS, PM or APC) that is interrupted by another escape sequence (an ESC, other than
+ *   the ESC \ of an ST, or an 8-bit introducer) ends there, and a CAN or SUB cancels it (and is a part of it);
+ * - a CSI also ends at a control character, or at the end of the value (a terminal runs a control character within
+ *   a CSI and continues the CSI, as a CSI with a control character is malformed the rest of it is kept as text);
+ * - a parameter byte after an intermediate byte of a CSI is a part of it (up to its final byte);
+ * - an ESC that is followed by another ESC (or is at the end of the value) is dropped, and ESC CAN or ESC SUB is
+ *   cancelled;
+ * - the string payloads may contain any other character, and only an OSC is also ended by a BEL (like xterm);
+ * - an Fp, Fe or Fs sequence is the ESC and one character (e.g. ESC 5, which is followed by text, rather than the
+ *   DSR of CSI 5 n).
+ * A string that is not ended (by its terminator, an interrupting escape sequence, CAN or SUB) is not matched, so
+ * the rest of the value is not lost when the value only has an unrelated introducer (e.g. a misdecoded character).
+ */
 // eslint-disable-next-line no-control-regex
-export const STRIP_ANSI_REGEXP = /(?:(?:\x1b\[|\x9b)[\x30-\x3f]*[\x40-\x7e]|(?:(?:\x1bX|\x98)[^\x98\x9c\x07\x1b]*|(?:\x1b[\]P_^]|[\x90\x9d-\x9f])[\x08-\x0d\x20-\x7e]*)(?:[\x07\x9c]|\x1b\\)|\x1b[\x20-\x2f]+[\x30-\x7e]|(?:\x1b[0356]n{0,1})|(?:\x1b[124\x37-\x4fQ-WYZ\\\x60-\x7e]|[\x80-\x8f\x91-\x9a\x9c]))/g;
-//                            <= CSI                              =>|<= SOS (Term with ST)              =>|<= OSC/DSC/APC/PM (Term with ST)           =><=-- ST                  --=>|<= nF                    =>|<= VT100 DSR      =>|<= Fp/Fe/Fs                                                  =>
+export const STRIP_ANSI_REGEXP = /(?:(?:\x1b\[|\x9b)[\x20-\x3f]*(?:[\x18\x1a\x40-\x7e]|(?=[\x00-\x17\x19\x1b-\x1f\x90\x98\x9b\x9d-\x9f]|$))|(?:\x1b\]|\x9d)[^\x07\x18\x1a\x1b\x90\x98\x9b-\x9f]*(?:[\x07\x18\x1a\x9c]|\x1b\\|(?=[\x1b\x90\x98\x9b\x9d-\x9f]))|(?:\x1b[PX^_]|[\x90\x98\x9e\x9f])[^\x18\x1a\x1b\x90\x98\x9b-\x9f]*(?:[\x18\x1a\x9c]|\x1b\\|(?=[\x1b\x90\x98\x9b\x9d-\x9f]))|\x1b[\x20-\x2f]+[\x30-\x7e]|\x1b(?:[\x18\x1a]|(?=[\x1b\x90\x98\x9b\x9d-\x9f]|$))|(?:\x1b[\x30-\x4fQ-WYZ\\\x60-\x7e]|[\x80-\x8f\x91-\x9a\x9c]))/g;
+//                            <= CSI (params / intermediates, final, cancelled or interrupted)                    =>|<= OSC (BEL, ST, cancelled or interrupted)                                                                 =>|<= DCS/SOS/PM/APC (ST, cancelled or interrupted)                                                           =>|<= nF                    =>|<= lone ESC                                  =>|<= Fp/Fe/Fs                                               =>
 
 /**
- * Strip ANSI escape codes from a string.
+ * Strip ANSI escape codes from a string. Like a terminal, an escape sequence that is interrupted by another one
+ * ends there (so the rest of it is stripped too), and a CAN (`\x18`) or SUB (`\x1a`) cancels it. A string (OSC,
+ * DCS, SOS, PM or APC) that is not ended at all is left as is, so the rest of the value is never lost.
+ *
+ * Only the complete (valid) escape sequences are removed, so a malformed sequence may leave an ESC (or an 8-bit
+ * introducer) in the result, e.g. a CSI with an invalid or control character within it (`"\x1b[31\x7fm"`), or an
+ * nF sequence (an ESC and its intermediate bytes, e.g. `ESC (`, which selects a character set) that is interrupted
+ * by another escape sequence (or cancelled by a CAN or SUB, which are only removed from a CSI or a string), and
+ * removing an escape sequence (or a control) from within a sequence may leave the parts before and after it as a
+ * new sequence (`"\x1b[\x9c31m"` becomes `"\x1b[31m"`, and `"\x1b(\x1b[0m0"` becomes `"\x1b(0"`), so stripping the
+ * result again (one or more times) may remove more. When the value may contain such sequences (e.g.
+ * untrusted input) and the result is shown in a terminal, also use {@link escapeAnsi} on the result, so that any
+ * remaining escape codes are displayed (encoded) rather than run.
  * @param value - The string to strip.
  * @returns The string without ANSI escape codes.
  * @example
  * ```ts
+ * import { stripAnsi } from "@nevware21/chromacon";
+ *
  * stripAnsi("\u001b[31municorn\u001b[39m");
  * //=> 'unicorn'
  *
@@ -116,6 +146,7 @@ export const STRIP_ANSI_REGEXP = /(?:(?:\x1b\[|\x9b)[\x30-\x3f]*[\x40-\x7e]|(?:(
  *
  * stripAnsi("\u001b[38;2;255;0;0mHello \u001b[0mDarkness \u001B[00;38;5;244m\u001B[m\u001B[00;38;5;33mmy \u001B[0mold");
  * //=> "Hello Darkness my old"
+ * ```
  */
 /*#__NO_SIDE_EFFECTS__*/
 export function stripAnsi(value: string): string {
@@ -124,12 +155,14 @@ export function stripAnsi(value: string): string {
 
 /**
  * A function that can be used to replace ANSI escape sequences in a string.
- * @param substring - The matched ANSI escape sequence.
+ * @param match - The matched ANSI escape sequence.
  * @param args - Additional arguments passed by the `String.prototype.replace` method.
  * @returns The replacement string.
  * @since 0.1.3
  * @example
  * ```ts
+ * import { ReplacerFn, replaceAnsi } from "@nevware21/chromacon";
+ *
  * const replacer: ReplacerFn = (match) => match === "\u001b[31m" ? "" : match;
  * replaceAnsi("\u001b[31mHello\u001b[39m", replacer);
  * ```
@@ -145,6 +178,8 @@ export type ReplacerFn = (match: string, ...args: any[]) => string;
  * @since 0.1.3
  * @example
  * ```ts
+ * import { replaceAnsi } from "@nevware21/chromacon";
+ *
  * replaceAnsi("\u001b[31mHello\u001b[39m", (substring) => substring === "\u001b[31m" ? "" : substring);
  * replaceAnsi("\u001b[31mHello\u001b[39m", "");
  * replaceAnsi("\u001b[31mHello\u001b[39m", (substring, offset, string) => {

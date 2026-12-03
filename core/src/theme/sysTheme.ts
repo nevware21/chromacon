@@ -14,7 +14,7 @@ import { ITheme } from "../interfaces/ITheme";
 import { IColorDef } from "../interfaces/IColorDef";
 import { IThemeFormatter } from "../interfaces/IThemeFormatter";
 import { _detectColorSupport } from "../utils/_detect";
-import { _setToString } from "../internal/setToString";
+import { setToString } from "../utils/setToString";
 import { _IListener } from "../interfaces/_IListener";
 
 function _isColorLevelValid(level?: ColorLevel | null): boolean {
@@ -26,19 +26,15 @@ function _returnEmptyString(): string {
 }
 
 function _nullFormatter(colorLevel: ColorLevel, color: IColorDef, reset: IColorDef): IThemeFormatter {
-    return _setToString({
+    return setToString({
         format: (value: string) => value
-    }, {
-        v: _returnEmptyString,
-        e: false,
-        w: false
-    });
+    }, _returnEmptyString);
 }
 
 function _createListener(listeners: _IListener[], cb: (theme: _ISystemTheme) => void): _IListener {
     let listener: _IListener = {
-        ntfy: cb,
-        rm: () => {
+        n: cb,
+        r: () => {
             let index = arrIndexOf(listeners, listener);
             if (index >= 0) {
                 listeners.splice(index, 1);
@@ -53,7 +49,7 @@ function _createListener(listeners: _IListener[], cb: (theme: _ISystemTheme) => 
 
 function _notifyListeners(listeners: _IListener[], theme: _ISystemTheme) {
     arrForEach(listeners, (listener) => {
-        safe(listener.ntfy, [theme]);
+        safe(listener.n, [theme]);
     });
 }
 
@@ -65,13 +61,15 @@ function _notifyListeners(listeners: _IListener[], theme: _ISystemTheme) {
  */
 export function _createSysTheme(themeDef?: ITheme): _ISystemTheme {
     let detector: (() => ColorLevel) | null;
+    let themeDetector: (() => ColorLevel) | undefined;
     let theTheme: _ISystemTheme;
     let listeners: _IListener[] = [];
     let maxLevel: ColorLevel | null = null;
     let level: ColorLevel | null = null;
-    
+
     function _setDetector(detectFn?: () => ColorLevel) {
-        detector = detectFn || null;
+        // Without a detector use the theme's own detector (if any) again, before the default detection
+        detector = detectFn || themeDetector || null;
     }
 
     function _detectColorLevel(): ColorLevel {
@@ -126,23 +124,28 @@ export function _createSysTheme(themeDef?: ITheme): _ISystemTheme {
     }
 
     theTheme = {
-        colorLvl: ColorLevel.AutoDetect,
-        formatter: _nullFormatter,
-        detector: _setDetector,
-        listen: (cb: (theme: _ISystemTheme) => void): _IListener => {
+        l: ColorLevel.AutoDetect,
+        f: _nullFormatter,
+        d: _setDetector,
+        w: (cb: (theme: _ISystemTheme) => void): _IListener => {
             return _createListener(listeners, cb);
         }
     };
 
-    objDefine(theTheme, "colorLvl", {
+    objDefine(theTheme, "l", {
         g: _getLevel,
         s: _setLevel
     });
 
     if (themeDef) {
-        _setDetector(themeDef.detector);
+        themeDetector = themeDef.detector;
+        _setDetector();
         if (themeDef.getFormatter) {
-            theTheme.formatter = fnBind(themeDef.getFormatter, themeDef);
+            theTheme.f = fnBind(themeDef.getFormatter, themeDef);
+        }
+
+        if (themeDef.formatText) {
+            theTheme.t = fnBind(themeDef.formatText, themeDef);
         }
 
         if (!isNullOrUndefined(themeDef.colorLevel)) {

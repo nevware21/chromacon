@@ -6,7 +6,7 @@
  * Licensed under the MIT license.
  */
 
-import { arrForEach, getInst, objForEachKey, strSplit } from "@nevware21/ts-utils";
+import { arrForEach, getInst, isUndefined, objForEachKey, strSplit } from "@nevware21/ts-utils";
 import { ColorLevel } from "../enums/ColorLevel";
 import { getWindowsOsVer, parseArgFlag, parseEnvFlag, runtimeProc } from "./runtime";
 import { _debugLog } from "./debug";
@@ -15,6 +15,14 @@ const CI_COLORS = {
     [ColorLevel.Rgb]: [ "GITHUB_ACTIONS", "GITEA_ACTIONS"],
     [ColorLevel.Ansi256]: [ "TRAVIS", "CIRCLECI", "APPVEYOR", "GITLAB_CI", "BUILDKITE", "DRONE" ]
 };
+
+/**
+ * Returns the level of the argument (e.g. `--color` or `--color=256`), or of its plural form (`--colors`).
+ */
+function _argLevel(flag: string, defValue: ColorLevel): ColorLevel | undefined {
+    let level = parseArgFlag(flag, defValue);
+    return isUndefined(level) ? parseArgFlag(flag + "s", defValue) : level;
+}
 
 /**
  * @internal
@@ -66,15 +74,25 @@ export function _detectColorSupport(): ColorLevel {
             return colorLevel;
         }
     
-        colorLevel = parseArgFlag("color", ColorLevel.Basic) || parseArgFlag("colors", ColorLevel.Basic);
-        let isDisabled = colorLevel === ColorLevel.None || (parseArgFlag("no-color", ColorLevel.None) || parseArgFlag("no-colors", ColorLevel.None)) === ColorLevel.None;
-        if (isDisabled) {
+        // The arguments override the environment: --no-color (or --color=false) disables the colors, a level (e.g.
+        // --color=256 or --color=16m) is used as is, and --color (or --color=true) is the minimum level
+        colorLevel = _argLevel("color", ColorLevel.Basic);
+        if (colorLevel === ColorLevel.None || _argLevel("no-color", ColorLevel.None) === ColorLevel.None) {
             // Explicitly Disabled
+            return ColorLevel.None;
+        }
+
+        if ((colorLevel as ColorLevel) > ColorLevel.Basic) {
+            return colorLevel as ColorLevel;
+        }
+
+        // NO_COLOR (when it's not empty) disables the colors, unless an argument enables them (https://no-color.org)
+        let env = r.env || {} as NodeJS.ProcessEnv;
+        if (!colorLevel && env.NO_COLOR) {
             return ColorLevel.None;
         }
     
         // No Arguments or Environment variables set the level
-        let env = r.env || {} as NodeJS.ProcessEnv;
         if ("TF_BUILD" in env && "AGENT_NAME" in env) {
             // DevOps Environment
             return ColorLevel.Basic;
@@ -123,7 +141,7 @@ export function _detectColorSupport(): ColorLevel {
     
         let teamCity = env.TEAMCITY_VERSION || "";
         if (teamCity) {
-            return /^(9\.(0*[1-9]\d*)\.|\d{2,}\.)/.test(teamCity) ? ColorLevel.Basic : ColorLevel.None;
+            return /^(9\.(0*[1-9]\d*)\.|\d{2,}\.)/.test(teamCity) ? ColorLevel.Basic : (colorLevel || ColorLevel.None);
         }
     
         if (env.COLORTERM === "truecolor" || env.COLORTERM === "24bit") {

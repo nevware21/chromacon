@@ -7,7 +7,7 @@
  */
 
 export { ColorLevel } from "./enums/ColorLevel";
-export { CSIColors } from "./enums/CsiColors";
+export { CSIColors, CsiBaseColors, Csi256BaseColors, CsiOffsets } from "./enums/CsiColors";
 export {
     CsiStyle, ChromaStyle,
     CsiColor, ChromaColor
@@ -17,6 +17,23 @@ export { stripAnsi, replaceAnsi, ReplacerFn } from "./ansi/stripAnsi";
 export { matchAnsi } from "./ansi/matchAnsi";
 export { parseAnsi } from "./ansi/parseAnsi";
 export { escapeAnsi } from "./ansi/escapeAnsi";
+export {
+    parseAnsiStyles, createAnsiStyleParser, applySgr, isSgrOff, AnsiColor, AnsiColorMap, IAnsiStyle, IAnsiStyledRun,
+    IAnsiStyleParser
+} from "./ansi/parseAnsiStyles";
+export { ansi256ToRgb, rgbToAnsi256, ansiColorToCss, hexToRgb, DEFAULT_ANSI_PALETTE, AnsiPalette } from "./ansi/ansiColors";
+export { createSgrColorMapper, ISgrColorMapper, SgrColorReplacerFn } from "./ansi/sgrColorMapper";
+export { IRgb } from "./interfaces/IRgb";
+export { getSgrName } from "./ansi/sgrCodes";
+
+export { setTheme, getTheme, registerTheme, requestTheme } from "./theme/themes";
+export { ThemeNotAvailableFn, ThemeDoneFn } from "./theme/_requestTheme";
+export { ANSI_THEME } from "./theme/ansiTheme";
+export { getAnsiCsi, createAnsiFormatter } from "./utils/ansiFormatter";
+export { setToString } from "./utils/setToString";
+export { ITheme } from "./interfaces/ITheme";
+export { IThemeFormatter } from "./interfaces/IThemeFormatter";
+export { IColorDef, IBaseColor } from "./interfaces/IColorDef";
 
 export {
     setColorDetector, setColorLevel, getColorLevel,

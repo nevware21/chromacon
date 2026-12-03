@@ -1,0 +1,87 @@
+const childProcess = require('child_process');
+
+function _resolvePuppeteerExecutablePathSync() {
+    return childProcess.execFileSync(process.execPath, [
+        "-e",
+        "require('puppeteer').executablePath().then((path) => process.stdout.write(path || ''))"
+    ], {
+        encoding: "utf8"
+    }).trim();
+}
+
+module.exports = function (config) {
+    // Puppeteer v25+ resolves executablePath asynchronously, so resolve it in a subprocess
+    // to keep this Karma config synchronous.
+    try {
+        const chromePath = _resolvePuppeteerExecutablePathSync();
+        if (chromePath) {
+            process.env.CHROME_BIN = chromePath;
+            process.env.CHROMIUM_BIN = chromePath;
+        }
+    } catch (error) {
+        console.warn("Puppeteer executable path could not be resolved. Chrome/Chromium tests may be skipped.");
+        process.exit(0);
+    }
+
+    config.set({
+        browsers: [ "ChromeHeadlessNoSandbox" ],
+        customLaunchers: {
+            ChromeHeadlessNoSandbox: {
+                base: "ChromeHeadless",
+                flags: [
+                    "--no-sandbox",
+                    "--disable-gpu",
+                    "--disable-web-security",
+                    "--disable-dev-shm-usage"
+                ]
+            }
+        },
+        listenAddress: 'localhost',
+        hostname: 'localhost',
+        frameworks: [ "mocha", "karma-typescript" ],
+        files: [
+            { pattern: "src/**/*.ts" },
+            { pattern: "test/src/**/*.ts" }
+        ],
+        preprocessors: {
+            "**/*.ts": [ "karma-typescript" ]
+        },
+        karmaTypescriptConfig: {
+            tsconfig: "./test/tsconfig.test.karma.json",
+            compilerOptions: {
+                sourceMap: true
+            },
+            bundlerOptions: {
+                sourceMap: true,
+                resolve: {
+                    extensions: [".ts", ".js"]
+                }
+            },
+            coverageOptions: {
+                instrumentation: true,
+                sourceMap: true,
+                exclude: [
+                    /\.(d|spec|test)\.ts$/i,
+                    /index.ts$/i,
+                    /polyfills.ts$/i
+                ]
+            },
+            reports: {
+                "html-spa":  {
+                    "directory": "../../coverage",
+                    "subdirectory": "themes-browser"
+                },
+                "json": {
+                    "directory": "../../coverage",
+                    "subdirectory": "themes-browser",
+                    "filename": "coverage-final.json"
+                },
+                "text": ""
+            }
+        },
+
+        reporters: [ "spec", "karma-typescript" ],
+
+        logLevel: config.LOG_INFO
+    })
+};

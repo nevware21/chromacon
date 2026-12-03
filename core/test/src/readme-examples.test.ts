@@ -8,7 +8,7 @@
 
 import { assert } from "@nevware21/tripwire";
 import {
-    red, green, blue, bold, underline, bgYellow, black, reset, dim
+    red, green, blue, bold, underline, bgYellow, black, reset, dim, parseAnsiStyles
 } from "../../src/index";
 import { setColorLevel } from "../../src/utils/supported";
 import { ColorLevel } from "../../src/enums/ColorLevel";
@@ -159,7 +159,11 @@ describe("README Examples", () => {
 
         it("should handle nesting with multiple styles", () => {
             const result = bold(red("Bold red " + dim("with dim") + " back to bold"));
-            assert.equals(result, "\x1b[1m\x1b[31mBold red \x1b[2mwith dim\x1b[1m back to bold\x1b[39m\x1b[22m", _formatErrorMessage(result));
+            // The dim ends with \x1b[22m (which also ends bold), so bold is restored after it
+            assert.equals(result, "\x1b[1m\x1b[31mBold red \x1b[2mwith dim\x1b[22m\x1b[1m back to bold\x1b[39m\x1b[22m", _formatErrorMessage(result));
+            assert.deepEqual(parseAnsiStyles(result).map((run) => run.text + ":" + (run.style.bold ? "bold" : "") + (run.style.dim ? ",dim" : "")), [
+                "Bold red :bold", "with dim:bold,dim", " back to bold:bold"
+            ]);
         });
 
         it("should handle complex template string patterns", () => {

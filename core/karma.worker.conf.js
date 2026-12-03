@@ -63,6 +63,12 @@ module.exports = function (config) {
                     exclude: [ "**/test/**", "**/node_modules/**" ]
                 })
             ],
+            // The source files are only served (the tests bundle them), so the iife exports of their bundles aren't named
+            onwarn: (warning, warn) => {
+                if (warning.code !== "MISSING_NAME_OPTION_FOR_IIFE_EXPORT") {
+                    warn(warning);
+                }
+            },
             output: {
                 format: "iife",
                 dir: "../test-dist",

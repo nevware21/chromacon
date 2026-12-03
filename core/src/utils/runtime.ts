@@ -18,6 +18,8 @@ interface IRuntimeProc {
     // NodeJS specific
     argv?: string[];
     platform?: string;
+    getBuiltinModule?(id: string): any;
+    mainModule?: { require?(id: string): any };
 
     // Deno specific
     args?: string[];
@@ -48,9 +50,13 @@ export function _resetRuntime(): void {
 
 export function getNodeOsVer(): string | undefined {
     let result:string | undefined;
+    let proc = runtimeProc.v;
 
-    // eslint-disable-next-line @typescript-eslint/no-var-requires
-    let os = require("os");
+    // getBuiltinModule() (Node 20.16 and 22.3 or later) also works in an ES module, where there is no require(), while
+    // the require() of the main module is used with an earlier version, rather than calling require() directly so
+    // that a bundler (e.g. for a browser) doesn't need to include "os"
+    let main = proc.mainModule;
+    let os = proc.getBuiltinModule ? proc.getBuiltinModule("os") : (main && main.require ? main.require("os") : null);
     if (os && os.release) {
         result = os.release() || "";
     }

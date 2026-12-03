@@ -1,7 +1,7 @@
 {
     "name": "@nevware21/chromacon",
     "description": "Text formatting utilities to colorize your text output.",
-    "version": "0.1.4",
+    "version": "0.2.0",
     "homepage": "https://github.com/nevware21/chromacon",
     "sideEffects": false,
     "license": "MIT",
@@ -58,7 +58,7 @@
         "codecov": "npm run coverage:report",
         "clean": "git clean -xdf && npm install",
         "cleanBuild": "npm run clean && npm run rebuild && npm run docs",
-        "docs": "typedoc --plugin typedoc-github-theme",
+        "docs": "typedoc --options core && typedoc --options themes/html && typedoc --options themes/markdown && typedoc --options themes/palette && typedoc --options themes/phosphor && typedoc --options themes/plain",
         "rush-update": "rush update --recheck --purge --full",
         "test:browser": "cd core && npm run test:browser",
         "test:node": "cd core && npm run test:node",
@@ -66,13 +66,14 @@
         "debug:browser": "cd core && npm run debug:browser",
         "debug:worker": "cd core && npm run debug:worker",
         "prep-release": "npm run cleanBuild && npm run npm-pack",
-        "npm-pack": "copyfiles README.md LICENSE core && cd core && npm pack",
+        "npm-pack": "copyfiles README.md LICENSE core && copyfiles LICENSE themes/html && copyfiles LICENSE themes/markdown && copyfiles LICENSE themes/palette && copyfiles LICENSE themes/phosphor && copyfiles LICENSE themes/plain && copyfiles LICENSE themes/all && cd core && npm pack && cd ../themes/html && npm pack && cd ../markdown && npm pack && cd ../palette && npm pack && cd ../phosphor && npm pack && cd ../plain && npm pack && cd ../all && npm pack",
         "npm-publish": "publish-npm -c ./publish-groups.json",
         "pre-proc": "ts-preproc -C ./pre-proc.json",
         "preproc-restore": "ts-preproc-restore -c ./pre-proc.json",
         "size": "size-limit",
         "size-check": "node core/test/bundle-size-check.js",
         "link-check": "node core/test/readme-links-check.js",
+        "docs-images": "node docs/scripts/genThemeImages.js",
         "readme-link-check": "npm run docs && npm run link-check"
     },
     "funding": {
@@ -96,7 +97,7 @@
         "node": ">= 0.8.0"
     },
     "dependencies": {
-        "@nevware21/ts-utils": ">= 0.12.6 < 2.x"
+        "@nevware21/ts-utils": ">= 0.20.1 < 2.x"
     },
     "devDependencies": {
         "@istanbuljs/nyc-config-typescript": "^1.0.2",
@@ -120,6 +121,7 @@
         "eslint-plugin-security": "^1.7.1",
         "grunt": "^1.6.2",
         "grunt-cli": "^1.4.3",
+        "markdown-it": "^14.3.0",
         "nyc": "^18.0.0",
         "puppeteer": "25.19.0",
         "size-limit": "13.1.1",
