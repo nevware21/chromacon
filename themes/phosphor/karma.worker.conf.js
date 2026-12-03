@@ -1,29 +1,11 @@
-const childProcess = require('child_process');
-
-function _resolvePuppeteerExecutablePathSync() {
-    return childProcess.execFileSync(process.execPath, [
-        "-e",
-        "require('puppeteer').executablePath().then((path) => process.stdout.write(path || ''))"
-    ], {
-        encoding: "utf8"
-    }).trim();
-}
+const setChromePath = require("../../karma.chrome");
 
 module.exports = function (config) {
     const typescript = require("@rollup/plugin-typescript");
     const plugin = require("@rollup/plugin-node-resolve");
     const commonjs = require("@rollup/plugin-commonjs");
     const istanbul = require("rollup-plugin-istanbul");
-    // Puppeteer v25+ resolves executablePath asynchronously, so resolve it in a subprocess
-    // to keep this Karma config synchronous.
-    try {
-        const chromePath = _resolvePuppeteerExecutablePathSync();
-        if (chromePath) {
-            process.env.CHROME_BIN = chromePath;
-            process.env.CHROMIUM_BIN = chromePath;
-        }
-    } catch (error) {
-        console.warn("Puppeteer executable path could not be resolved. Chrome/Chromium tests may be skipped.");
+    if (!setChromePath()) {
         process.exit(0);
     }
 

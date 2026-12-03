@@ -60,8 +60,11 @@ function _newSysTheme(themeDef: ITheme): _ISystemTheme {
  * Set the color level (or detect it with `ColorLevel.AutoDetect`), a valid level is kept when the theme changes.
  */
 export function _setColorLevel(level: ColorLevel): void {
+    // Before the level is kept, as the first use may complete a theme request whose callback sets the level
+    let theme = _activeTheme.v;
+
     _level = level >= ColorLevel.None && level <= ColorLevel.Rgb ? level : undefined;
-    _activeTheme.v.l = level;
+    theme.l = level;
 }
 
 /**
@@ -69,8 +72,11 @@ export function _setColorLevel(level: ColorLevel): void {
  * Set (or without a function, remove) the color detector, which is kept when the theme changes.
  */
 export function _setColorDetector(detectFn?: () => ColorLevel): void {
+    // Before the detector is kept, as the first use may complete a theme request whose callback sets the detector
+    let theme = _activeTheme.v;
+
     _detector = detectFn;
-    _activeTheme.v.d(detectFn);
+    theme.d(detectFn);
 }
 
 /**

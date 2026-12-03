@@ -71,7 +71,7 @@
         "rebuild": "npm run build && npm run test",
         "package": "rollup -c rollup.config.js --bundleConfigAsCjs",
         "test": "grunt chromacon-html-test && npm run test:node && npm run test:browser && npm run test:worker",
-        "test:node": "nyc ts-mocha --type-check -p ./test/tsconfig.test.json ./test/**/*.test.ts --trace-uncaught",
+        "test:node": "nyc ts-mocha --type-check -p ./test/tsconfig.test.json \"./test/**/*.test.ts\" --trace-uncaught",
         "test:browser": "karma start karma.browser.conf.js --single-run",
         "test:worker": "cross-env NODE_OPTIONS=--max-old-space-size=8192 karma start karma.worker.conf.js --single-run",
         "lint": "grunt chromacon-html-lint",

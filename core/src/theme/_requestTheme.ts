@@ -40,6 +40,8 @@ export type ThemeNotAvailableFn = (name: string) => void | PromiseLike<any>;
  * ends a node process), or in a runtime without timers it's thrown to the caller of `requestTheme` when `requestTheme`
  * itself fails or completes the request (the theme is available, the name is invalid or the `notAvailableCb` throws),
  * and is otherwise ignored.
+ * A theme that the callback sets (or requests) is the latest one, so it replaces the theme that failed the request. Don't
+ * always request the same theme again when it fails, as two requests that do this would keep failing each other.
  * @since 0.2.0
  */
 export type ThemeDoneFn = (isAvailable: boolean, reason?: any) => void;
@@ -102,14 +104,18 @@ export function _requestTheme(name: string, notAvailableCb?: ThemeNotAvailableFn
         }
     };
 
+    function _removeRequest() {
+        let idx = arrIndexOf(registry.l, request);
+        if (idx !== -1) {
+            registry.l.splice(idx, 1);
+        }
+    }
+
     function _done(isAvailable: boolean, reason?: any) {
         if (!isDone) {
             isDone = true;
             timer && timer.cancel();
-            let idx = arrIndexOf(registry.l, request);
-            if (idx !== -1) {
-                registry.l.splice(idx, 1);
-            }
+            _removeRequest();
 
             if (doneCb) {
                 let result = safe(doneCb, [isAvailable, reason]);
@@ -157,9 +163,14 @@ export function _requestTheme(name: string, notAvailableCb?: ThemeNotAvailableFn
         _done(false, new Error("Invalid theme name"));
     } else {
         // The new request replaces the pending requests (for other themes) of this copy of chromacon and of the
-        // request bundle, without an activator (from the request bundle) it replaces all of them
+        // request bundle, without an activator (from the request bundle) it replaces all of them. It's already pending
+        // when their callbacks are called, so that a theme that they set (or request) replaces this request
+        registry.l.push(request);
         _cancelThemeRequests(activator, key);
-        if (!_use()) {
+
+        // Not pending while the theme is used, as the theme may throw
+        _removeRequest();
+        if (!isDone && !_use()) {
             // Use the default theme until the requested theme is available
             _activate(null);
             registry.l.push(request);

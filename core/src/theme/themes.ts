@@ -106,12 +106,14 @@ export function setTheme(theme?: ITheme | string | null): boolean {
     }
 
     if (newTheme) {
-        // Fail the pending theme requests of this copy of chromacon (and of the request bundle), so they don't
-        // replace this theme when their theme is registered later
-        _cancelThemeRequests(_activateTheme);
         if (newTheme !== _getActiveThemeDef()) {
             _setActiveTheme(newTheme);
         }
+
+        // Fail the pending theme requests of this copy of chromacon (and of the request bundle), so they don't
+        // replace this theme when their theme is registered later, after the theme is set so that a theme that their
+        // callbacks set (or request) replaces it
+        _cancelThemeRequests(_activateTheme);
     }
 
     return !!themeDef;

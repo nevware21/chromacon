@@ -891,6 +891,60 @@ describe("Themes", () => {
             assert.equal(getColorLevel(), ColorLevel.None);
         });
 
+        it("should keep the color level that is set rather than the level set by the callback of the request that it completes", () => {
+            registerTheme("mine", MINE);
+            let called = 0;
+            requestThemeStub("mine", null, () => {
+                called++;
+                setColorLevel(ColorLevel.Basic);
+            });
+
+            // The first use of chromacon, which completes the request
+            setColorLevel(ColorLevel.None);
+            assert.equal(called, 1);
+            assert.equal(getTheme(), MINE);
+            assert.equal(getColorLevel(), ColorLevel.None);
+
+            // The level is also kept when the theme changes
+            setTheme(LATER);
+            assert.equal(getColorLevel(), ColorLevel.None);
+        });
+
+        it("should keep the detector that is set rather than the detector set by the callback of the request that it completes", () => {
+            registerTheme("mine", MINE);
+            let called = 0;
+            requestThemeStub("mine", null, () => {
+                called++;
+                setColorDetector(() => ColorLevel.Basic);
+            });
+
+            // The first use of chromacon, which completes the request
+            setColorDetector(() => ColorLevel.None);
+            assert.equal(called, 1);
+            assert.equal(getTheme(), MINE);
+            setColorLevel(ColorLevel.AutoDetect);
+            assert.equal(getColorLevel(), ColorLevel.None);
+
+            // The detector is also kept when the theme changes
+            setTheme(LATER);
+            setColorLevel(ColorLevel.AutoDetect);
+            assert.equal(getColorLevel(), ColorLevel.None);
+        });
+
+        it("should detect the color level (AutoDetect) rather than keep the level set by the callback of the request that it completes", () => {
+            registerTheme("mine", MINE);
+            requestThemeStub("mine", null, () => {
+                setColorLevel(ColorLevel.None);
+                setColorDetector(() => ColorLevel.Basic);
+            });
+
+            // The first use of chromacon, which completes the request
+            setColorLevel(ColorLevel.AutoDetect);
+            assert.equal(getColorLevel(), ColorLevel.Basic);
+            setTheme(LATER);
+            assert.equal(getColorLevel(), ColorLevel.Basic);
+        });
+
         it("should use a theme that is set rather than the theme of a completed request bundle request", () => {
             registerTheme("mine", MINE);
 
@@ -1445,5 +1499,209 @@ describe("Cancelled theme requests", () => {
         registerTheme("foo", FOO);
         assert.deepEqual(results, [["first", true], ["second", false, "Another theme was used before the \"foo\" theme was used"]]);
         assert.equal(getTheme(), ANSI_THEME);
+    });
+
+    describe("with a callback that uses another theme", () => {
+        const BAR = createTheme("bar");
+        const BAZ = createTheme("baz");
+        let results: any[];
+        let pending: number;
+
+        function done(name: string): ThemeDoneFn {
+            return (isAvailable) => {
+                results.push([name, isAvailable]);
+            };
+        }
+
+        // A pending request for the foo theme, which calls the callback when it's cancelled
+        function requestFoo(cb: () => void) {
+            requestTheme("foo", null, (isAvailable) => {
+                done("foo")(isAvailable);
+                cb();
+            });
+        }
+
+        beforeEach(() => {
+            results = [];
+            pending = _registry().l.length;
+        });
+
+        afterEach(() => {
+            setTheme();
+            registerTheme("bar", null);
+            registerTheme("baz", null);
+            assert.equal(_registry().l.length, pending);
+        });
+
+        it("should wait for the theme requested by the callback, rather than the request that cancelled it", () => {
+            requestFoo(() => {
+                requestTheme("baz", null, done("baz"));
+            });
+
+            requestTheme("bar", null, done("bar"));
+            assert.deepEqual(results, [["foo", false], ["bar", false]]);
+            assert.equal(_registry().l.length, pending + 1);
+
+            registerTheme("bar", BAR);
+            assert.equal(getTheme(), ANSI_THEME);
+            registerTheme("baz", BAZ);
+            assert.equal(getTheme(), BAZ);
+            assert.deepEqual(results, [["foo", false], ["bar", false], ["baz", true]]);
+        });
+
+        it("should reject the promise of the request that is replaced by the callback", () => {
+            requestFoo(() => {
+                requestTheme("baz", null, done("baz"));
+            });
+
+            return requestTheme("bar").then(() => {
+                assert.fail("The request was replaced");
+            }, (reason) => {
+                assert.equal(reason.message, "Another theme was used before the \"bar\" theme was used");
+                assert.deepEqual(results, [["foo", false]]);
+            });
+        });
+
+        it("should not call the notAvailableCb of the request that is replaced by the callback", () => {
+            let loaded: string[] = [];
+            requestFoo(() => {
+                requestTheme("baz", (name) => {
+                    loaded.push(name);
+                }, done("baz"));
+            });
+
+            requestTheme("bar", (name) => {
+                loaded.push(name);
+            }, done("bar"));
+            assert.deepEqual(loaded, ["baz"]);
+        });
+
+        it("should keep the available theme requested by the callback", () => {
+            registerTheme("baz", BAZ);
+            requestFoo(() => {
+                requestTheme("baz", null, done("baz"));
+            });
+
+            requestTheme("bar", null, done("bar"));
+            assert.equal(getTheme(), BAZ);
+            registerTheme("bar", BAR);
+            assert.equal(getTheme(), BAZ);
+            assert.deepEqual(results, [["foo", false], ["bar", false], ["baz", true]]);
+        });
+
+        it("should keep the theme set by the callback", () => {
+            registerTheme("bar", BAR);
+            requestFoo(() => {
+                assert.isTrue(setTheme(BAZ));
+            });
+
+            // Even when the requested theme is available
+            requestTheme("bar", null, done("bar"));
+            assert.equal(getTheme(), BAZ);
+            assert.deepEqual(results, [["foo", false], ["bar", false]]);
+        });
+
+        it("should complete the request when the callback requests the same theme", () => {
+            requestFoo(() => {
+                requestTheme("bar", null, done("second"));
+            });
+
+            requestTheme("bar", null, done("first"));
+            assert.deepEqual(results, [["foo", false]]);
+            registerTheme("bar", BAR);
+            assert.equal(getTheme(), BAR);
+            assert.deepEqual(results, [["foo", false], ["second", true], ["first", true]]);
+        });
+
+        it("should complete the request when the callback registers the theme", () => {
+            let loaded: string[] = [];
+            requestFoo(() => {
+                registerTheme("bar", BAR);
+            });
+
+            requestTheme("bar", (name) => {
+                loaded.push(name);
+            }, done("bar"));
+            assert.equal(getTheme(), BAR);
+            assert.deepEqual(results, [["foo", false], ["bar", true]]);
+            assert.deepEqual(loaded, []);
+        });
+
+        it("should keep the theme set by the callback rather than the theme that is set", () => {
+            let themes: ITheme[] = [];
+            requestFoo(() => {
+                themes.push(getTheme());
+                assert.isTrue(setTheme(BAZ));
+            });
+
+            // The theme was set, and then replaced by the callback
+            assert.isTrue(setTheme(BAR));
+            assert.deepEqual(themes, [BAR]);
+            assert.equal(getTheme(), BAZ);
+            assert.equal(red("x"), "[baz:x]");
+        });
+
+        it("should keep the theme requested by the callback rather than the theme that is set", () => {
+            registerTheme("baz", BAZ);
+            requestFoo(() => {
+                requestTheme("baz", null, done("baz"));
+            });
+
+            setTheme(BAR);
+            assert.equal(getTheme(), BAZ);
+            assert.deepEqual(results, [["foo", false], ["baz", true]]);
+        });
+
+        it("should wait for the theme requested by the callback rather than use the theme that is set", () => {
+            requestFoo(() => {
+                requestTheme("baz", null, done("baz"));
+            });
+
+            // Uses the default theme until the requested theme is available
+            setTheme(BAR);
+            assert.equal(getTheme(), ANSI_THEME);
+            registerTheme("baz", BAZ);
+            assert.equal(getTheme(), BAZ);
+        });
+
+        it("should keep the theme requested by the callback of a request bundle request", () => {
+            registerTheme("baz", BAZ);
+            requestThemeStub("foo", null, (isAvailable) => {
+                done("foo")(isAvailable);
+                requestThemeStub("baz", null, done("baz"));
+            });
+
+            try {
+                requestThemeStub("bar", null, done("bar"));
+                assert.deepEqual(results, [["foo", false], ["bar", false], ["baz", true]]);
+                assert.equal(getTheme(), BAZ);
+
+                // Also used by the copies of chromacon that are loaded later
+                assert.equal(_registry().g, "$baz");
+                registerTheme("bar", BAR);
+                assert.equal(getTheme(), BAZ);
+            } finally {
+                // Restore the default theme of every copy of chromacon (e.g. the other test bundles of the worker tests)
+                requestThemeStub("ansi", null, () => {
+                    // Done
+                });
+            }
+        });
+
+        it("should not wait for a theme that throws when it's used", () => {
+            let broken = createTheme("bar");
+            Object.defineProperty(broken, "colorLevel", {
+                get: () => {
+                    throw new Error("Broken theme");
+                }
+            });
+
+            registerTheme("bar", broken);
+            assert.throws(() => {
+                requestTheme("bar", null, done("bar"));
+            }, "Broken theme");
+            assert.equal(_registry().l.length, pending);
+            assert.equal(getTheme(), ANSI_THEME);
+        });
     });
 });

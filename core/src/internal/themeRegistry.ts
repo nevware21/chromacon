@@ -135,16 +135,17 @@ export function _notifyThemeListeners(key?: string): void {
  */
 export function _cancelThemeRequests(activator?: _ThemeActivator, key?: string): void {
     let registry = _getThemeRegistry();
+    if (!activator) {
+        // A new request from the request bundle replaces the theme of the earlier (completed) one, before the callbacks
+        // of the failed requests as they may also request a theme
+        registry.g = null;
+    }
+
     arrForEach(arrSlice(registry.l), (request) => {
         if ((!activator || !request.a || request.a === activator) && request.k !== key) {
             safe(request.c);
         }
     });
-
-    if (!activator) {
-        // A new request from the request bundle replaces the theme of the earlier (completed) one
-        registry.g = null;
-    }
 }
 
 /**
