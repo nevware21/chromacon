@@ -21,7 +21,13 @@ const OWN_CODE_REGEXP = /^(?:[349]|10)[0-7]$/;
 
 // The SGR escape sequences (7-bit or 8-bit CSI)
 // eslint-disable-next-line no-control-regex
-const SGR_REGEXP = /(?:\x1b\[|\x9b)[\d;:]*m/g;
+const SGR_REGEXP = /(\x1b\[|\x9b)([\d;:]*)m/g;
+
+// The extended colors (with their arguments), the basic colors that are marked as mapped (written after the code of the
+// default color, e.g. `39;31`) and the other SGR parameters, and the parameter of a marked basic color when it's tagged
+// (see getFormatter)
+const SGR_PARAMS_REGEXP = /0*[345]8;(?:0*5;[^;]*|0*2;[^;]*;[^;]*;[^;]*|[^;]*)|(39;[39][0-7]|49;(?:4|10)[0-7])(?=;|$)|[^;]+/g;
+const TAGGED_REGEXP = /^\d+:$/;
 
 /**
  * A palette of the 16 basic colors, used by {@link createPaletteTheme} and {@link createPaletteColorMap} to show
@@ -598,13 +604,16 @@ function _basicCode(index: number, isBg: boolean): string {
  * default color (e.g. `\x1b[39;38;2;248;78;4m`, which a terminal shows the same as `\x1b[38;2;248;78;4m`), in the
  * same way as the mapped colors in the text, which marks them, and with only the basic colors only when the `basic`
  * map would map them again (e.g. a map that swaps two colors). The mapped colors (and the colors of the other color
- * definitions) are also marked, and the theme remembers the last 4096 of them by their value, so they're not mapped
- * again when they're nested, until a color is forgotten after 4096 other colors were mapped since it was last used.
- * As they're remembered by their value, a marked color in the text (e.g. the output of another program with a
- * chromacon theme) is kept when it's the same as a color that the theme remembers and mapped otherwise, so the output
- * can depend on what was formatted before. A color in the text that isn't marked is always mapped (a 256 color in the same way as the same true color),
- * even when it's the same as one of the theme's colors. Only the text formatted by chromacon is changed, so wrap the
- * whole output with `white()` to also show the unformatted text (and any colors in it) with the palette.
+ * definitions) are also marked, and with the 256 colors and true color the theme remembers the last 4096 of them by
+ * their value, so they're not mapped again when they're nested, until a color is forgotten after 4096 other colors were
+ * mapped since it was last used. As they're remembered by their value, a marked color in the text (e.g. the output of
+ * another program with a chromacon theme) is kept when it's the same as a color that the theme remembers and mapped
+ * otherwise, so the output can depend on what was formatted before. With only the basic colors nothing is remembered:
+ * a marked color in the text is checked in the same way as the other colors, and it's only mapped again when it's not
+ * one of the colors that the `basic` map writes. A color in the text that isn't marked is always mapped (a 256 color in
+ * the same way as the same true color), even when it's the same as one of the theme's colors. Only the text formatted
+ * by chromacon is changed, so wrap the whole output with `white()` to also show the unformatted text (and any colors in
+ * it) with the palette.
  * @param palette - The palette, e.g. {@link LOW_LIGHT_PALETTE} or {@link COLOR_BLIND_PALETTE}, which is read when the
  * theme is created.
  * @returns A new theme which can be passed to `setTheme`.
@@ -637,8 +646,16 @@ export function createPaletteTheme(palette: IPalette): ITheme {
     let base: _IBasic[] = [];
     let picked: _IBasic;
 
-    // A copy, so that later changes to the palette don't change some of the (cached) formatters
-    let basic = palette && palette.basic && arrSlice(palette.basic);
+    // The basic color of each basic color with the basic map (an invalid entry is the same color), and the basic colors
+    // that the map writes, read once so that later changes to the palette don't change some of the (cached) formatters
+    let basic = palette && palette.basic;
+    let basicMap: number[] = [];
+    let written: { [index: number]: boolean } = {};
+    for (let lp = 0; lp < 16; lp++) {
+        let mapped = basic && basic[lp];
+        basicMap[lp] = isNumber(mapped) && mapped >= 0 && mapped < 16 ? mapped | 0 : lp;
+        written[basicMap[lp]] = true;
+    }
 
     // The default basic colors nearest to the color, by the OKLab distance with less weight for the lightness and more
     // for the hue: the color's chroma is scaled to the lightness of each basic color with a hue (so a darker color,
@@ -697,12 +714,6 @@ export function createPaletteTheme(palette: IPalette): ITheme {
         return result;
     }
 
-    // The basic color with the basic map (an invalid entry is the same color)
-    function _mapBasic(index: number): number {
-        let mapped = basic && basic[index];
-        return isNumber(mapped) && mapped >= 0 && mapped < 16 ? mapped | 0 : index;
-    }
-
     // The basic colors that the color can use (no color is the default color, the white text or the black
     // background), with the basic map (not for a color that is already mapped, so that a map that isn't idempotent, e.g.
     // one that swaps two colors, isn't used twice)
@@ -714,7 +725,7 @@ export function createPaletteTheme(palette: IPalette): ITheme {
         let indexes = arrMap(source.index < 16 ? [source.index] : _nearestBasic(rgb, isText), (index) => {
             // A text color (other than black) that is nearest to black uses the gray, as the text would not be visible
             index = !index && isText && lum ? GRAY : index;
-            return noMap ? index : _mapBasic(index);
+            return noMap ? index : basicMap[index];
         });
 
         return { c: indexes, l: lum, o: indexes[0], f: !(source.index < 16) };
@@ -725,7 +736,7 @@ export function createPaletteTheme(palette: IPalette): ITheme {
     function _lastResort(info: _IBasic, index: number): number[] {
         let colors = arrSlice(info.c);
         if (info.f) {
-            colors.push(_mapBasic(index));
+            colors.push(basicMap[index]);
         }
 
         return colors;
@@ -741,16 +752,17 @@ export function createPaletteTheme(palette: IPalette): ITheme {
     // background (only for the colors other than the basic colors). The other color can only use its other basic
     // colors when it's the last of its kind that was mapped (e.g. the background of `\x1b[48;5;24m\x1b[30m`, which is
     // the black with the default text color, is changed to the cyan with the black text) or the formatter's color. No
-    // color is the formatter's color (which can also be changed) or the default color, after a reset (e.g. `39`).
-    // Returns the SGR parameters of the basic colors (e.g. `"30;46"`)
-    function _pickBasic(color: AnsiColor | null, isBg: boolean, style: IAnsiStyle): string {
+    // color is the formatter's color (which can also be changed) or the default color, after a reset (e.g. `39`). A color
+    // that is marked as mapped is not mapped again when it's a color that the basic map writes. Returns the SGR
+    // parameters of the basic colors (e.g. `"30;46"`)
+    function _pickBasic(color: AnsiColor | null, isBg: boolean, style: IAnsiStyle, isMarked?: boolean): string {
         let pos = +isBg;
         let before = isBg ? style.fg : style.bg;
         let other = _basicInfo(before, isBg, true);
 
         // This color and the other color
         let infos = [
-            color ? _basicInfo(color, !isBg) : base[pos] || _basicInfo(null, !isBg),
+            color ? _basicInfo(color, !isBg, isMarked && written[(color as any).index]) : base[pos] || _basicInfo(null, !isBg),
             (before ? last[1 - pos][other.c[0]] : base[1 - pos]) || other
         ];
         let fg = infos[pos];
@@ -841,9 +853,9 @@ export function createPaletteTheme(palette: IPalette): ITheme {
             mapper = mappers[colorLevel] = _newMapper(colorLevel);
 
             // All of the theme's own colors are the mapper's own before any text is formatted, so that they're never
-            // mapped again, whichever colors were used before (with only the basic colors, the colors that the basic
-            // map changes, as the others are not marked)
-            for (let code = 30; code < 108; code++) {
+            // mapped again, whichever colors were used before (with only the basic colors it doesn't use the colors that
+            // the mapper remembers, see getFormatter)
+            for (let code = 30; colorLevel >= ColorLevel.Ansi256 && code < 108; code++) {
                 if (OWN_CODE_REGEXP.test("" + code)) {
                     mapper.own("" + code);
                 }
@@ -860,7 +872,7 @@ export function createPaletteTheme(palette: IPalette): ITheme {
                 // readable. There are no basic underline colors, so they're removed, and an underline color (which is
                 // added after each escape sequence of a formatted value, see getFormatter) checks the text color or
                 // background that is reset (e.g. `39`), as the other color can be changed to be readable with it
-                return kind !== CSIColors.UlColor ? _pickBasic(color, kind === CSIColors.SetBgColor, style) :
+                return kind !== CSIColors.UlColor ? _pickBasic(color, kind === CSIColors.SetBgColor, style, TAGGED_REGEXP.test(params)) :
                     (style.fg && style.bg ? "" : _pickBasic(null, !!style.fg, style));
             }
 
@@ -869,6 +881,11 @@ export function createPaletteTheme(palette: IPalette): ITheme {
             // There are no basic underline colors, so they're removed
             return colorDef ? getAnsiCsi(colorDef, colorLevel) : "";
         }));
+    }
+
+    // The SGR sequence with the marked basic colors tagged, and the underline color after it (see getFormatter)
+    function _tagMarked(_seq: string, csi: string, params: string): string {
+        return csi + strReplace(params, SGR_PARAMS_REGEXP, (param: string, marked: string) => marked ? param + ":" : param) + "m\x1b[58;5;0m";
     }
 
     return {
@@ -899,13 +916,12 @@ export function createPaletteTheme(palette: IPalette): ITheme {
             // formatter's color is written after the code of the default color (e.g. `\x1b[39;38;2;248;78;4m`), as the
             // mapper writes the colors that it maps, so that it's not mapped again when the formatted value is nested:
             // - the theme's own colors (the basic colors of core's formatters) are the mapper's own, which it never
-            // forgets. With only the basic colors every basic color is its own (there are only the basic colors, so
-            // they don't accumulate), and it's only marked when the basic map would map it again (e.g. a map that swaps
-            // two colors)
+            // forgets. With only the basic colors every basic color is its own, and it's only marked when the basic map
+            // would map it again (e.g. a map that swaps two colors)
             // - the colors of the other color definitions are marked by mapping the color when it's used, so the
-            // mapper remembers them as the other mapped colors (the last 4096), and they don't accumulate (also with
-            // only the basic colors, so that a basic map that isn't idempotent doesn't map the color again when it's
-            // nested)
+            // mapper remembers them as the other mapped colors (the last 4096), and they don't accumulate
+            // With only the basic colors the mapper's memory isn't used: a marked color is mapped again unless it's one
+            // of the basic colors that the basic map writes, so the output doesn't depend on the earlier calls
             let mapper = _mapper(colorLevel);
             let enable = formatter.toString();
             let seq = "\x1b[" + params + "m";
@@ -916,11 +932,13 @@ export function createPaletteTheme(palette: IPalette): ITheme {
             return setToString({
                 format: (value: string) => {
                     // With only the basic colors, the colors of the value are mapped with the formatter's color and
-                    // nothing that an earlier call mapped, and after each escape sequence an underline color checks the
-                    // reset colors (see _newMapper)
+                    // nothing that an earlier call mapped, so the marked basic colors are tagged (with an empty
+                    // subparameter, e.g. `39;31:`, which _pickBasic replaces), as the mapper doesn't replace the marked
+                    // colors that it remembers, and after each escape sequence an underline color checks the reset
+                    // colors (see _newMapper)
                     base = own;
                     last = [[], []];
-                    let result = formatter.format(mapper.map(colorLevel < ColorLevel.Ansi256 && value ? strReplace(value, SGR_REGEXP, "$&\x1b[58;5;0m") : value));
+                    let result = formatter.format(mapper.map(colorLevel < ColorLevel.Ansi256 && value ? strReplace(value, SGR_REGEXP, _tagMarked) : value));
                     base = [];
                     let marked = mark();
                     return marked !== enable ? strSplit(result, enable).join(marked) : result;

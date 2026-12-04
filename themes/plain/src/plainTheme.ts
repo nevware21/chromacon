@@ -44,8 +44,8 @@ function createPlainTheme(): ITheme {
  * `stripAnsi()`. The introducer of a string (e.g. an OSC) that is not ended, which `stripAnsi()`
  * leaves so that the rest of the text is not lost, and any other ESC or 8-bit (C1) control character
  * are also removed (keeping the rest of the text), so the output never contains escape codes, also
- * with `ColorLevel.None` (another theme leaves the text as is with `ColorLevel.None`). As the theme
- * accepts every color, its color level is `ColorLevel.Rgb` (so `isColorSupported()` returns `true`).
+ * with `ColorLevel.None` (a theme that writes ANSI escape codes, such as the ANSI theme, leaves the
+ * text as is with `ColorLevel.None`). As the theme accepts every color, its color level is `ColorLevel.Rgb` (so `isColorSupported()` returns `true`).
  *
  * When used as a string (e.g. `${red}text${reset}`) the colors and styles return an empty string.
  * @since 0.2.0

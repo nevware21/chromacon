@@ -47,7 +47,9 @@ updates:
           - "*mocha*"
 
   - package-ecosystem: "npm" # See documentation for possible values
-    directory: "/core" # Location of package manifests
+    directories: # Location of package manifests
+      - "/core"
+      - "/themes/*"
     schedule:
       interval: "daily"
     open-pull-requests-limit: 5

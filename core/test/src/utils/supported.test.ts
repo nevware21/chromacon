@@ -809,8 +809,8 @@ describe("detectColorSupport arguments and NO_COLOR", () => {
     // Before the process is replaced
     var isNodeRuntime = isNode();
 
-    function _detect(env: any, argv: string[]): ColorLevel {
-        theProcess = { platform: "linux", env: env, argv: ["node", "app.js"].concat(argv) };
+    function _detect(env: any, argv: string[], winVer?: string): ColorLevel {
+        theProcess = { platform: winVer ? "win32" : "linux", osRelease: () => winVer, env: env, argv: ["node", "app.js"].concat(argv) };
         _resetRuntime();
         return _detectColorSupport();
     }
@@ -856,6 +856,45 @@ describe("detectColorSupport arguments and NO_COLOR", () => {
 
         // The arguments after "--" are not chromacon's
         assert.equals(_detect({ COLORTERM: "truecolor" }, ["--", "--no-color"]), ColorLevel.Rgb);
+    });
+
+    it("should not use colors with --no-color=true, and ignore --no-color=false", () => {
+        ["--no-color=true", "--no-color=1", "--no-color=always", "--no-color=", "--no-color=TRUE", "--no-colors=true", "--no-colors=1"].forEach((arg) => {
+            assert.equals(_detect({ COLORTERM: "truecolor" }, [arg]), ColorLevel.None, arg);
+            assert.equals(_detect({ COLORTERM: "truecolor" }, ["--color=256", arg]), ColorLevel.None, arg + " with --color");
+        });
+
+        ["--no-color=false", "--no-color=0", "--no-color=never", "--no-color=none", "--no-color=False", "--no-colors=false", "--no-colors=0"].forEach((arg) => {
+            assert.equals(_detect({ COLORTERM: "truecolor" }, [arg]), ColorLevel.Rgb, arg);
+            assert.equals(_detect({ TERM: "xterm-256color" }, [arg]), ColorLevel.Ansi256, arg + " with TERM");
+            assert.equals(_detect({ COLORTERM: "truecolor" }, ["--color=256", arg]), ColorLevel.Ansi256, arg + " with --color");
+
+            // It doesn't enable the colors
+            assert.equals(_detect({}, [arg]), ColorLevel.None, arg + " without colors");
+            assert.equals(_detect({ NO_COLOR: "1", COLORTERM: "truecolor" }, [arg]), ColorLevel.None, arg + " with NO_COLOR");
+        });
+    });
+
+    it("should not use the colors of the Windows version with a TeamCity that doesn't support them", () => {
+        const WIN11 = "10.0.22631";
+        ["8.0.1", "9.0.5"].forEach((version) => {
+            assert.equals(_detect({ TEAMCITY_VERSION: version }, [], WIN11), ColorLevel.None, version);
+            assert.equals(_detect({ TEAMCITY_VERSION: version }, [], "10.0.10586"), ColorLevel.None, version + " on Windows 10");
+            assert.equals(_detect({ TEAMCITY_VERSION: version }, []), ColorLevel.None, version + " on Linux");
+
+            // The minimum level of --color
+            assert.equals(_detect({ TEAMCITY_VERSION: version }, ["--color"], WIN11), ColorLevel.Basic, version + " with --color");
+            assert.equals(_detect({ TEAMCITY_VERSION: version }, ["--color"]), ColorLevel.Basic, version + " with --color on Linux");
+            assert.equals(_detect({ TEAMCITY_VERSION: version }, ["--color=256"], WIN11), ColorLevel.Ansi256, version + " with --color=256");
+        });
+
+        ["9.1.0", "2021.1.1"].forEach((version) => {
+            assert.equals(_detect({ TEAMCITY_VERSION: version }, [], WIN11), ColorLevel.Basic, version);
+            assert.equals(_detect({ TEAMCITY_VERSION: version }, ["--color"], WIN11), ColorLevel.Basic, version + " with --color");
+        });
+
+        // Without TeamCity
+        assert.equals(_detect({}, [], WIN11), ColorLevel.Rgb);
     });
 
     it("should use the level of --color=<level>, and --color as the minimum level", () => {

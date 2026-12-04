@@ -168,9 +168,10 @@ export interface IAnsiStyledRun {
 export interface IAnsiStyleParser {
     /**
      * Parse the next chunk, starting with the style left by the previous chunk. An incomplete
-     * escape sequence at the end of the chunk (e.g. when a stream splits a sequence) is held back
-     * and completed by the next chunk, while the rest of an incomplete string (OSC, DCS, SOS, PM or
-     * APC) or CSI that is longer than 4096 characters (e.g. an inline image) is dropped until its end.
+     * escape sequence (or the first half of a surrogate pair, e.g. of an emoji) at the end of the
+     * chunk (e.g. when a stream splits a sequence) is held back and completed by the next chunk,
+     * while the rest of an incomplete string (OSC, DCS, SOS, PM or APC) or CSI that is longer than
+     * 4096 characters (e.g. an inline image) is dropped until its end.
      * @param chunk - The string to parse.
      * @returns The styled runs for this chunk.
      */
@@ -183,7 +184,7 @@ export interface IAnsiStyleParser {
     state(): IAnsiStyle;
 
     /**
-     * End the output, returning the runs of the escape sequence that is still held back (e.g. a string that is
+     * End the output, returning the runs of the rest of the output that is still held back (e.g. a string that is
      * never ended, after a stray introducer), in the same way as {@link parseAnsiStyles}, so that the rest of the
      * output is not lost, unless it was longer than 4096 characters (as it was dropped). The parser can then be used
      * for new output, starting with the current style.
@@ -460,7 +461,8 @@ function _openString(value: string): number {
  * Split the value into the complete part and an incomplete escape sequence at the end, which starts at the last
  * introducer (as any earlier sequence ends at an introducer), or the earlier string that an ESC at the end may
  * terminate (the ESC of an ST). An incomplete sequence that is longer than `MAX_PARTIAL` is dropped, and the rest of
- * it is skipped in the next chunks (the third value).
+ * it is skipped in the next chunks (the third value). The first half of a surrogate pair (e.g. of an emoji) at the end
+ * is also incomplete.
  */
 function _splitPartial(value: string): [string, string, number] {
     let pos = value ? _lastIntroducer(value, value.length) : -1;
@@ -487,7 +489,12 @@ function _splitPartial(value: string): [string, string, number] {
         }
     }
 
-    return [value, EMPTY_STRING, 0];
+    pos = value.length;
+    if (/[\ud800-\udbff]$/.test(value)) {
+        pos--;
+    }
+
+    return [strSubstring(value, 0, pos), strSubstring(value, pos), 0];
 }
 
 /**
@@ -572,9 +579,10 @@ export function parseAnsiStyles(value: string, state?: IAnsiStyle): IAnsiStyledR
 
 /**
  * Create a stateful parser that carries the style from one chunk to the next, for example
- * when output is received a line at a time or from a stream. An incomplete escape sequence at
- * the end of a chunk is held back and completed by the next chunk, and the rest of an incomplete
- * string or CSI that is longer than 4096 characters (e.g. an inline image) is dropped until its end.
+ * when output is received a line at a time or from a stream. An incomplete escape sequence (or
+ * the first half of a surrogate pair, e.g. of an emoji) at the end of a chunk is held back and
+ * completed by the next chunk, and the rest of an incomplete string or CSI that is longer than
+ * 4096 characters (e.g. an inline image) is dropped until its end.
  * @param state - Optional style to start with.
  * @returns A parser ({@link IAnsiStyleParser}) with a `push` method that returns the runs for each chunk, a `state`
  * method, and an `end` method that returns the runs of the rest of the output (that is held back).

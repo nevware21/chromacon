@@ -14,7 +14,7 @@ import {
 } from "../../../src/index";
 import { requestTheme as requestThemeStub } from "../../../src/request";
 import { _addThemeActivator } from "../../../src/internal/themeRegistry";
-import { _resetActiveTheme } from "../../../src/theme/_activeTheme";
+import { _activateTheme, _resetActiveTheme } from "../../../src/theme/_activeTheme";
 
 // The shared registry on the global object, used by every copy of chromacon and the theme packages
 const REGISTRY_NAME = "__nevware21$chromacon$themes$1";
@@ -196,6 +196,47 @@ describe("Themes", () => {
     });
 
     describe("custom themes", () => {
+        it("should call the functions of a theme with the theme as this", () => {
+            class LevelTheme implements ITheme {
+                public level = ColorLevel.None;
+                public tag = "level";
+
+                public detector(): ColorLevel {
+                    return this.level;
+                }
+
+                public getFormatter() {
+                    let tag = this.tag;
+                    return {
+                        format: (value: string) => "[" + tag + ":" + value + "]",
+                        toString: () => "[" + tag + "]"
+                    };
+                }
+
+                public formatText(value: string) {
+                    return "(" + this.tag + ":" + value + ")";
+                }
+            }
+
+            let theme = new LevelTheme();
+            assert.isTrue(setTheme(theme));
+            assert.equal(getColorLevel(), ColorLevel.None);
+            assert.equal(red("x"), "(level:x)");
+
+            theme.level = ColorLevel.Ansi256;
+            setColorLevel(ColorLevel.AutoDetect);
+            assert.equal(getColorLevel(), ColorLevel.Ansi256);
+            assert.equal(red("x"), "[level:x]");
+
+            // Also when it's used again after a detector is removed
+            setColorDetector(() => ColorLevel.Basic);
+            setColorLevel(ColorLevel.AutoDetect);
+            assert.equal(getColorLevel(), ColorLevel.Basic);
+            setColorDetector();
+            setColorLevel(ColorLevel.AutoDetect);
+            assert.equal(getColorLevel(), ColorLevel.Ansi256);
+        });
+
         it("should start at the theme's color level and only detect after AutoDetect", () => {
             let calls = 0;
             setTheme({
@@ -789,6 +830,28 @@ describe("Themes", () => {
             assert.throws(() => timers[0](), "Done failed");
         });
 
+        it("should throw the error of the doneCb to the caller without timers", () => {
+            setTimeoutOverrides([() => {
+                throw new Error("No timers");
+            }, () => {
+                // Not used
+            }]);
+
+            try {
+                registerTheme("mine", MINE);
+                assert.throws(() => {
+                    requestTheme("mine", null, () => {
+                        throw new Error("Done failed");
+                    });
+                }, "Done failed");
+
+                // The request still completed
+                assert.equal(getTheme(), MINE);
+            } finally {
+                setTimeoutOverrides();
+            }
+        });
+
         it("should report any value that the doneCb throws as an uncaught error", () => {
             let timers: any[] = [];
             setTimeoutOverrides([(callback: any, ms?: number) => {
@@ -836,9 +899,10 @@ describe("Themes", () => {
         let others: Array<(key: string | null) => boolean>;
 
         beforeEach(() => {
-            // Without the activators of the other copies of chromacon (e.g. the other test bundles of the worker tests)
-            others = _registry().a.splice(0, _registry().a.length);
+            // Without this copy's activator, which the first use adds again, and the activators of the other copies of
+            // chromacon (e.g. the other test bundles of the worker tests)
             _resetActiveTheme();
+            others = _registry().a.splice(0, _registry().a.length);
         });
 
         afterEach(() => {
@@ -982,6 +1046,52 @@ describe("Themes", () => {
             _registry().g = "$mine";
             assert.equal(getTheme(), MINE);
             assert.equal(red("x"), "[mine:x]");
+        });
+
+        it("should remove its activator when it's reset, and add it once when it's first used", () => {
+            _registry().a.push(_activateTheme);
+            _resetActiveTheme();
+            assert.deepEqual(_registry().a, []);
+
+            getColorLevel();
+            red("x");
+            assert.deepEqual(_registry().a, [_activateTheme]);
+        });
+
+        it("should add its activator while the chromacon bundle is loaded without timers", function () {
+            if (!isNode()) {
+                this.skip();
+                return;
+            }
+
+            registerTheme("mine", MINE);
+            let results: boolean[] = [];
+            requestThemeStub("mine", null, (isAvailable) => {
+                results.push(isAvailable);
+            });
+
+            // eslint-disable-next-line @typescript-eslint/no-var-requires
+            let path = require("path");
+            let bundlePath = require.resolve(path.resolve(__dirname, "../../../src/bundle"));
+            delete require.cache[bundlePath];
+            setTimeoutOverrides([() => {
+                throw new Error("No timers");
+            }, () => {
+                // Not used
+            }]);
+
+            try {
+                // eslint-disable-next-line @typescript-eslint/no-var-requires, security/detect-non-literal-require -- the bundle's entry
+                require(path.resolve(bundlePath));
+
+                // Completed while the bundle is loaded, as it can't wait for it to finish loading
+                assert.deepEqual(results, [true]);
+                assert.deepEqual(_registry().a, [_activateTheme]);
+            } finally {
+                setTimeoutOverrides();
+            }
+
+            assert.equal(getTheme(), MINE);
         });
     });
 

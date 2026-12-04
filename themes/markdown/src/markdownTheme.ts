@@ -45,6 +45,10 @@ const ESCAPE_REGEXP = /[A-Za-z0-9]_+(?=[A-Za-z0-9])|[!#$%&)*+\-.\/:;<=>@[\\\]_`{
 const ESCAPED_CHARS = "`*_~[]|$";
 const LINE_START_CHARS = "#+-=>:/;";
 
+// The rest of the # characters at the end of a line (and the spaces after them), which are the end of a heading when the
+// first one is after a space (e.g. ## Page #)
+const HEADING_END_REGEXP = /^#*[ \t]*$/;
+
 // The context of a character: an entity (after an &), the number of an ordered list (before the . or ) at the start of a
 // line), the www. of a link (up to the .), the GH- of a GH-1 reference (up to the -) and an emoji shortcode (after its
 // first :, e.g. :smile: or :+1:, but not the digits of a time such as 10:30:00)
@@ -54,9 +58,10 @@ const WWW_REGEXP = /(?:^|[^A-Za-z0-9])[Ww]{3}$/;
 
 // The www. of a link at the start of the text after a delimiter, which the GFM links after a *, _ or ~ in the Markdown
 const WWW_START_REGEXP = /^[Ww]{3}\./;
-// The GH of a GH-1 reference, also after a letter (e.g. a**gh-1**, as GitHub may find the references in each part of the
-// rendered text)
+// The GH of a GH-1 reference (and the GL of GitLab's GL-1), also after a letter (e.g. a**gh-1**, as GitHub may find the
+// references in each part of the rendered text)
 const GH_REGEXP = /[Gg][Hh]$/;
+const GL_REGEXP = /[Gg][Ll]$/;
 const EMOJI_REGEXP = /^(?:\d*[A-Za-z_+-][\w+-]*|100|1234):/;
 
 // The GitLab references after the character: a merge request (!1, which is also an Azure DevOps pull request), an epic
@@ -80,8 +85,9 @@ const INDENT_ENTITIES: { [chr: string]: string } = {
 // The line ends, a line feed, a carriage return or both
 const LINE_END_REGEXP = /(\r\n?|\n)/;
 
-// The line ends of a table cell (and a backslash before them, which would be a line break), the escapes and a |
-const TABLE_CELL_REGEXP = /\\?(?:\r\n?|\n)|\\[\s\S]|\|/g;
+// The line ends of a table cell (and a backslash before them, which would be a line break), a backslash (or an escaped
+// backslash) at the end of the cell, which would escape the | after it, the escapes and a |
+const TABLE_CELL_REGEXP = /\\?(?:\r\n?|\n)|(\\\\?$)|\\[\s\S]|\|/g;
 
 // The introducers that are left after stripAnsi(): an ESC (with the character of a string, OSC, DCS, SOS, PM or APC,
 // that is not ended) and the 8-bit (C1) control characters, which are never a part of the text
@@ -565,21 +571,23 @@ function _escapeChar(match: string, line: string, pos: number, end: number, line
             joiner = gitlab && isDigit;
         } else {
             if (strIndexOf(ESCAPED_CHARS, match) !== -1 || (pos === lineStart && strIndexOf(LINE_START_CHARS, match) !== -1) ||
-                    ((match === "." || match === ")") && pos - lineStart < 10 && NUMBER_REGEXP.test(strSubstring(line, lineStart, pos)))) {
+                    ((match === "." || match === ")") && pos - lineStart < 10 && NUMBER_REGEXP.test(strSubstring(line, lineStart, pos))) ||
+                    (match === "#" && pos && _countSpaces(line.charAt(pos - 1)) && HEADING_END_REGEXP.test(strSubstring(line, pos + 1)))) {
                 result = "\\" + match;
             }
 
+            let before = strSubstring(line, pos - 4, pos);
             if (match === ":" && strSubstring(ahead, 0, 2) === "//") {
                 // The : of a link (e.g. https://) and the . of www., with a word joiner (the character, as the hosts may
                 // find the links in the rendered text)
                 result += WORD_JOINER_CHAR;
-            } else if (match === "." && WWW_REGEXP.test(strSubstring(line, pos - 4, pos))) {
+            } else if (match === "." && WWW_REGEXP.test(before)) {
                 result = WORD_JOINER_CHAR + result;
             } else {
-                // A mention (or an email), an issue reference, an emoji shortcode or a GH-1 reference, an Azure DevOps pull
-                // request (!1) and the GitLab references
+                // A mention (or an email), an issue reference, an emoji shortcode or a GH-1 reference (or GL-1 with GitLab),
+                // an Azure DevOps pull request (!1) and the other GitLab references
                 joiner = match === "@" || (match === "#" && isDigit) || (match === ":" && EMOJI_REGEXP.test(ahead)) ||
-                    (match === "-" && isDigit && GH_REGEXP.test(strSubstring(line, pos - 3, pos))) ||
+                    (match === "-" && isDigit && (GH_REGEXP.test(before) || (gitlab && GL_REGEXP.test(before)))) ||
                     (match === "!" && isDigit && (features & PULL_REQUESTS)) ||
                     (gitlab && ((match === "$" && isDigit) || ((match === "%" || match === "~") && GITLAB_NAME_REGEXP.test(ahead)) ||
                         (match === "{" && GITLAB_DIFF_REGEXP.test(ahead)) || (match === "[" && GITLAB_BRACKET_REGEXP.test(ahead)) ||
@@ -999,10 +1007,10 @@ function _tokenStart(token: _IToken, after: string): string {
  * Returns the Markdown of the tokens of a line, after the characters before it and its indent (the start), and adds the
  * emphasis delimiters, the word joiners are added next to the delimiters that use them as needed, so that each
  * delimiter opens (or closes) its emphasis: a word joiner character between the delimiter and the punctuation of its
- * text, and an entity between the delimiter and a letter before it (when its parent uses the same delimiter character)
- * or the same delimiter character next to it. A word joiner character is also added before the `.` of a `www.` at the
- * start of the text after a delimiter, which the GFM makes into a link (as after a space). The Markdown is written in
- * chunks, so that the time is linear.
+ * text, and an entity between the delimiter and a letter (or a `~`, see _checkDelimiters) before it (when its parent uses
+ * the same delimiter character) or the same delimiter character next to it. A word joiner character is also added
+ * before the `.` of a `www.` at the start of the text after a delimiter, which the GFM makes into a link (as after a
+ * space). The Markdown is written in chunks, so that the time is linear.
  */
 function _writeTokens(start: string, tokens: _IToken[], delimiters: _IDelimiter[], after: string): string {
     let chunks: string[] = [start];
@@ -1034,8 +1042,11 @@ function _writeTokens(start: string, tokens: _IToken[], delimiters: _IDelimiter[
                         if (_charKind(tail, true, true) !== LETTER) {
                             _add(WORD_JOINER_CHAR);
                         }
-                    } else if (tail.charAt(tail.length - 1) === chr || (_charKind(tail, true, false) === LETTER && _delimiterParent(element, chr))) {
-                        _add(WORD_JOINER);
+                    } else {
+                        let prev = tail.charAt(tail.length - 1);
+                        if (prev === chr || ((prev === "~" || _charKind(tail, true, false) === LETTER) && _delimiterParent(element, chr))) {
+                            _add(WORD_JOINER);
+                        }
                     }
                 }
 
@@ -1074,6 +1085,10 @@ function _writeTokens(start: string, tokens: _IToken[], delimiters: _IDelimiter[
  * not in an element with the same delimiter character (which it would close), unless the sum of their lengths is a
  * multiple of 3 and neither length is (e.g. `*a**b**c*`), as they don't match then. With these, each delimiter only
  * pairs with the delimiter of its element, as the delimiters in the elements it's in pair first.
+ *
+ * The GFM renderers with the strikethrough of cmark-gfm or comrak (GitHub and GitLab) ignore any `~` next to a `*` or
+ * `_` delimiter (e.g. the characters next to the second `**` of `**a:**~~b~~` are the `:` and the `b`), and the others
+ * don't, so it must open (or close) the emphasis both with and without the `~`.
  */
 function _checkDelimiters(markdown: string, delimiters: _IDelimiter[]): _IElement[] {
     let changes: _IElement[] = [];
@@ -1092,6 +1107,43 @@ function _checkDelimiters(markdown: string, delimiters: _IDelimiter[]): _IElemen
                 break;
             }
         }
+    }
+
+    // Change the markup of an element, when the run doesn't open (or close) the emphasis as it's next to the characters
+    // before the start and after the end, returns false when it does
+    function _checkRun(first: _IDelimiter, last: _IDelimiter, start: number, end: number): boolean {
+        let elements: _IElement[] | null = null;
+        let isOpen = first.o;
+        let length = last.x - first.s;
+        let before = _charKind(strSubstring(markdown, start > 2 ? start - 2 : 0, start), true, !isOpen);
+        let after = _charKind(strSubstring(markdown, end, end + 2), false, isOpen);
+        let left = after !== WHITE_SPACE && (after !== PUNCTUATION || before !== LETTER);
+        let right = before !== WHITE_SPACE && (before !== PUNCTUATION || after !== LETTER);
+        let underscore = first.c === "_";
+        if (isOpen) {
+            if (!left || (underscore && right && before !== PUNCTUATION)) {
+                // It doesn't open the emphasis
+                elements = [first.e, last.e];
+            } else if (right && (!underscore || after === PUNCTUATION)) {
+                // It could also close an emphasis, which it would in an element with the same delimiter character,
+                // unless they don't match as the sum of their lengths is a multiple of 3 (and neither length is)
+                let parent = _delimiterParent(first.e, first.c);
+                let parentLength = parent ? parent.r as number : 0;
+                if (parent && ((parentLength + length) % 3 || !(parentLength % 3) || !(length % 3))) {
+                    let next = parent.m[parent.i + 1];
+                    elements = next && !next[2] ? [parent, first.e] : [first.e, parent];
+                }
+            }
+        } else if (!right || (underscore && left && after !== PUNCTUATION)) {
+            // It doesn't close the emphasis
+            elements = [last.e, first.e];
+        }
+
+        if (elements) {
+            _change(elements);
+        }
+
+        return !!elements;
     }
 
     while (idx < delimiters.length) {
@@ -1116,30 +1168,20 @@ function _checkDelimiters(markdown: string, delimiters: _IDelimiter[]): _IElemen
         if (mixed || (last !== first && delimiters[idx - 2] !== first)) {
             // The delimiter that closes an element is next to one that opens another (or there are more than 2)
             _change([opener ? opener.e : null, first.e, last.e]);
-        } else {
-            let isOpen = first.o;
-            let before = _charKind(strSubstring(markdown, first.s - 2, first.s), true, !isOpen);
-            let after = _charKind(strSubstring(markdown, last.x, last.x + 2), false, isOpen);
-            let left = after !== WHITE_SPACE && (after !== PUNCTUATION || before !== LETTER);
-            let right = before !== WHITE_SPACE && (before !== PUNCTUATION || after !== LETTER);
-            let underscore = first.c === "_";
-            if (isOpen) {
-                if (!left || (underscore && right && before !== PUNCTUATION)) {
-                    // It doesn't open the emphasis
-                    _change([first.e, last.e]);
-                } else if (right && (!underscore || after === PUNCTUATION)) {
-                    // It could also close an emphasis, which it would in an element with the same delimiter character,
-                    // unless they don't match as the sum of their lengths is a multiple of 3 (and neither length is)
-                    let parent = _delimiterParent(first.e, first.c);
-                    let parentLength = parent ? parent.r as number : 0;
-                    if (parent && ((parentLength + length) % 3 || !(parentLength % 3) || !(length % 3))) {
-                        let next = parent.m[parent.i + 1];
-                        _change(next && !next[2] ? [parent, first.e] : [first.e, parent]);
-                    }
-                }
-            } else if (!right || (underscore && left && after !== PUNCTUATION)) {
-                // It doesn't close the emphasis
-                _change([last.e, first.e]);
+        } else if (!_checkRun(first, last, first.s, last.x) && first.c !== "~") {
+            // Also without the ~ next to it
+            let start = first.s;
+            let end = last.x;
+            while (markdown.charAt(start - 1) === "~") {
+                start--;
+            }
+
+            while (markdown.charAt(end) === "~") {
+                end++;
+            }
+
+            if (start !== first.s || end !== last.x) {
+                _checkRun(first, last, start, end);
             }
         }
     }
@@ -1436,26 +1478,28 @@ export function _readLevel(markdown: string, host: MarkdownHost): object {
  * `|` and `$` characters, an `&` that starts an entity, a backslash before punctuation (or at the end of a line), the
  * `#`, `+`, `-`, `=`, `>`, `:`, `/` and `;` characters at the start of a line (after any spaces or tabs), which would
  * be a heading, a list, a block quote, a setext heading underline, a table delimiter row (e.g. `:-`), a GitLab quick
- * action (e.g. `/close`) or GitLab front matter (`;;;`), and the `.` or `)` after a number at the start of a line. A
- * `<` is escaped as `&#60;`, which (unlike a backslash escape) also works in an HTML block, the first space (or tab) of
- * an indent of 4 or more columns (on a line that isn't blank) is `&#32;` (or `&#9;`), so the line is not an indented
- * code block, as is the first space (or tab) at the end of the text (after its last line end, or of a text that is
- * only spaces and tabs), which would be the indent of the text after it, e.g. `escapeMarkdown("    ")` is `&#32;   `,
- * a word joiner (U+2060) in the text is `&#x2060;`, and a word joiner (U+2060, the character) is added after the `:`
- * of `://` and before the `.` of `www.` (except within a word), so that a host doesn't make them into a link. Any ANSI
- * escape codes in the text are removed (as with the Markdown theme's default `escapeCodes: "strip"`).
+ * action (e.g. `/close`) or GitLab front matter (`;;;`), the `.` or `)` after a number at the start of a line, the first
+ * of the `#` characters at the end of a line (after a space or tab), which would be the end of a heading, and a `!` at the
+ * end of the text, which would make a link after it an image. A `<` is escaped as `&#60;`, which (unlike a backslash
+ * escape) also works in an HTML block, the first space (or tab) of an indent of 4 or more columns (on a line that isn't
+ * blank) is `&#32;` (or `&#9;`), so the line is not an indented code block, as is the first space (or tab) at the end
+ * of the text (after its last line end, or of a text that is only spaces and tabs), which would be the indent of the
+ * text after it, e.g. `escapeMarkdown("    ")` is `&#32;   `, a word joiner (U+2060) in the text is `&#x2060;`, and a
+ * word joiner (U+2060, the character) is added after the `:` of `://` and before the `.` of `www.` (except within a
+ * word), so that a host doesn't make them into a link. Any ANSI escape codes in the text are removed (as with the
+ * Markdown theme's default `escapeCodes: "strip"`).
  *
  * The hosts find the mentions, the issue references and the emoji shortcodes in the rendered text (where the escapes
  * and the entities are already removed), so a word joiner (`&#8288;`, U+2060, which is not shown) is added after an `@`
- * (a mention or an email), after a `#` before a number (an issue reference), after the `GH-` of a `GH-1` reference and
- * after the first `:` of an emoji shortcode (e.g. `:smile:`, but not the digits of a time such as `10:30:00`). With the
- * `"azure-devops"` host, a word joiner is also added after the `!` before a number (a pull request reference). With the
- * `"gitlab"` host, a word joiner is also added after the `!`, `&` and `$` before a number, after the `%` and `~` before
- * a name, a number or a `"`, and after the `*` of `*iteration:` (the GitLab merge request, epic, snippet, milestone,
- * label and iteration references), after the `{` or `[` of an inline diff (`{+ a +}`, `[- a -]`, ...), and after the
- * `[` of a table of contents (`[TOC]` and `[[_TOC_]]`) and of a reference in brackets (e.g. `[vulnerability:1]`,
- * `[feature_flag:1]` and `[cadence:"name"]`). A commit SHA is not changed, so a host may still make it into a link
- * (which doesn't notify anyone).
+ * (a mention or an email), after a `#` before a number (an issue reference), after the `GH-` of a `GH-1` reference (and the
+ * `GL-` of a `GL-1` reference with the `"gitlab"` host) and after the first `:` of an emoji shortcode (e.g. `:smile:`,
+ * but not the digits of a time such as `10:30:00`). With the `"azure-devops"` host, a word joiner is also added after
+ * the `!` before a number (a pull request reference). With the `"gitlab"` host, a word joiner is also added after the
+ * `!`, `&` and `$` before a number, after the `%` and `~` before a name, a number or a `"`, and after the `*` of
+ * `*iteration:` (the GitLab merge request, epic, snippet, milestone, label and iteration references), after the `{` or
+ * `[` of an inline diff (`{+ a +}`, `[- a -]`, ...), and after the `[` of a table of contents (`[TOC]` and `[[_TOC_]]`)
+ * and of a reference in brackets (e.g. `[vulnerability:1]`, `[feature_flag:1]` and `[cadence:"name"]`). A commit SHA is
+ * not changed, so a host may still make it into a link (which doesn't notify anyone).
  *
  * The whole value is text: the invisible markers (U+2063 and U+2064) around the output of the Markdown theme's colors
  * and styles are removed, so a formatted value is escaped as text (its Markdown is shown), and the text can't add any
@@ -1476,19 +1520,22 @@ export function _readLevel(markdown: string, host: MarkdownHost): object {
  * escapeMarkdown("src/*.ts", "github");                    // src/\*.ts
  * escapeMarkdown("my_file [1/2]", "github");               // my_file \[1/2\]
  * escapeMarkdown("# Not a heading", "github");             // \# Not a heading
+ * escapeMarkdown("Page #", "github");                      // Page \#
+ * escapeMarkdown("Wow!", "github") + "[docs](url)";        // Wow\![docs](url)
  * escapeMarkdown("Fixed #12 for @me :tada:", "github");    // Fixed #&#8288;12 for @&#8288;me :&#8288;tada:
  * escapeMarkdown("See !34\n/close", "gitlab");             // See !&#8288;34\n\/close
  * ```
  */
 export function escapeMarkdown(value: string, host?: MarkdownHost): string {
     return isNullOrUndefined(value) ? EMPTY_STRING : _write([{ t: _removeCodes(asString(value), false).replace(MARKER_REGEXP, EMPTY_STRING), f: [], k: EMPTY_STRING }],
-        HOST_FEATURES[host || getMarkdownHost()]);
+        HOST_FEATURES[host || getMarkdownHost()]).replace(/!$/, "\\!");
 }
 
 /**
  * Returns the Markdown as the text of a (GFM) table cell, which must be a single line without an unescaped `|`: each
  * line end (`\n`, `\r\n` or `\r`) is a `<br>` with the hosts that render inline HTML, and a space with the
- * `"bitbucket"` and `"commonmark"` hosts, and a `|` that isn't escaped is escaped (`\|`). The other escapes (and the
+ * `"bitbucket"` and `"commonmark"` hosts, a `|` that isn't escaped is escaped (`\|`), and a backslash (or an escaped
+ * backslash) at the end of the cell is `&#92;`, as it would escape the `|` after the cell. The other escapes (and the
  * markup) are kept, so it's for Markdown: the text escaped with {@link escapeMarkdown}, or the output of the Markdown
  * theme's colors and styles, which writes each line on its own, e.g. `bold("pass\ned")` is `**pass**\n**ed**` (and
  * `**pass**<br>**ed**` as a cell). Use it on the formatted value, as a `<br>` in the text of a color or style is
@@ -1515,8 +1562,8 @@ export function escapeMarkdown(value: string, host?: MarkdownHost): string {
  */
 export function toMarkdownCell(markdown: string, host?: MarkdownHost): string {
     let lineEnd = HOST_FEATURES[host || getMarkdownHost()] & HTML ? "<br>" : " ";
-    return isNullOrUndefined(markdown) ? EMPTY_STRING : asString(markdown).replace(TABLE_CELL_REGEXP, (match) => {
-        return match === "|" ? "\\|" : (LINE_END_REGEXP.test(match) ? lineEnd : match);
+    return isNullOrUndefined(markdown) ? EMPTY_STRING : asString(markdown).replace(TABLE_CELL_REGEXP, (match, backslash) => {
+        return match === "|" ? "\\|" : (backslash ? "&#92;" : (LINE_END_REGEXP.test(match) ? lineEnd : match));
     });
 }
 

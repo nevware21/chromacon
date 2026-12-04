@@ -180,5 +180,24 @@ describe("Nesting the formatted text again", () => {
     it("should keep the last of the same code written together", () => {
         // The first 31 is replaced by the last one, which sets the same color
         assert.equal(bold("\x1b[31m\x1b[32m\x1b[31mx"), "\x1b[1m\x1b[32m\x1b[31mx\x1b[22m");
+
+        // Also when they're not next to each other, and at the end of the value
+        assert.equal(bold("\x1b[31m\x1b[4m\x1b[32m\x1b[4m\x1b[31mx"), "\x1b[1m\x1b[32m\x1b[4m\x1b[31mx\x1b[22m");
+        assert.equal(bold("x\x1b[31m\x1b[32m\x1b[31m"), "\x1b[1mx\x1b[32m\x1b[31m\x1b[22m");
+    });
+
+    it("should format many different codes with no text between them in a linear time", () => {
+        let codes: string[] = [];
+        for (let lp = 0; lp < 40000; lp++) {
+            codes.push("\x1b[38;2;" + (lp & 0xff) + ";" + (lp >> 8) + ";1m");
+        }
+
+        // It was about 13 seconds with a quadratic time
+        let value = codes.join("");
+        let start = new Date().getTime();
+        assert.equal(bold(value + "x"), "\x1b[1m" + value + "x\x1b[22m");
+        assert.equal(bold("x" + value), "\x1b[1mx" + value + "\x1b[22m");
+        let time = new Date().getTime() - start;
+        assert.isTrue(time < 2000, "took " + time + "ms");
     });
 });

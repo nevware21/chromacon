@@ -56,9 +56,9 @@ const configs = [
 
 // The theme browser bundles (which include the core), [folder, name, full limit, gzipped limit] in kb
 const themeBundles = [
-  ["html", "html", 14.25, 6.75],
+  ["html", "html", 14.5, 6.75],
   ["markdown", "markdown", 16.75, 8.25],
-  ["palette", "palette", 16, 8],
+  ["palette", "palette", 16.25, 8],
   ["phosphor", "phosphor", 14.25, 7],
   ["plain", "plain", 4.25, 2.25],
   ["all", "themes", 39, 18]

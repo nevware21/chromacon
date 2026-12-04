@@ -138,7 +138,10 @@ export function _createSysTheme(themeDef?: ITheme): _ISystemTheme {
     });
 
     if (themeDef) {
-        themeDetector = themeDef.detector;
+        if (themeDef.detector) {
+            themeDetector = fnBind(themeDef.detector, themeDef);
+        }
+
         _setDetector();
         if (themeDef.getFormatter) {
             theTheme.f = fnBind(themeDef.getFormatter, themeDef);

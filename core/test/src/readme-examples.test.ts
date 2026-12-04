@@ -140,7 +140,7 @@ describe("README Examples", () => {
         it("should mix both patterns for flexibility", () => {
             const filename = blue(bold("config.json"));
             const result = `${red}Cannot find ${filename} in directory${reset}`;
-            // "Cannot find" and "in directory" are red, "config.json" is blue and bold
+            // "Cannot find" is red, "config.json" is blue and bold, " in directory" is plain text (not red)
             assert.equals(result, "\x1b[31mCannot find \x1b[34m\x1b[1mconfig.json\x1b[22m\x1b[39m in directory\x1b[0m");
         });
     });

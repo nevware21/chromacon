@@ -6,7 +6,7 @@
  * Licensed under the MIT license.
  */
 
-import { arrFilter, arrIndexOf, arrSlice, isArray, isNumber, strEndsWith, strIndexOf, strSplit, strStartsWith } from "@nevware21/ts-utils";
+import { arrFilter, arrSlice, isArray, isNumber, strEndsWith, strIndexOf, strSplit, strStartsWith } from "@nevware21/ts-utils";
 import { CSIColors } from "../enums/CsiColors";
 import { CSI, EMPTY_STRING, PARSE_CSI_SGI_REGEXP } from "./consts";
 import { IColorDef } from "../interfaces/IColorDef";
@@ -53,17 +53,13 @@ function _isDisable(param: string, disableArgs: string): boolean {
 }
 
 /**
- * Add the code to the codes that are written together (with no text between them), replacing the same code if it's
- * already there: the later code sets everything that the earlier one did, so the earlier one isn't needed, and the
- * codes don't grow when the formatted text is nested again.
+ * Returns the codes that are written together (with no text between them) with only the last of each code: the later
+ * code sets everything that the earlier one did, so the earlier one isn't needed, and the codes don't grow when the
+ * formatted text is nested again. It's called once for the codes, so that the time is linear.
  */
-function _addCode(codes: string[], code: string): void {
-    let idx = arrIndexOf(codes, code);
-    if (idx !== -1) {
-        codes.splice(idx, 1);
-    }
-
-    codes.push(code);
+function _lastCodes(codes: string[]): string[] {
+    let found: { [code: string]: boolean } = {};
+    return arrFilter(codes.reverse(), (code) => !found[code] && (found[code] = true)).reverse();
 }
 
 /**
@@ -243,7 +239,7 @@ function _ansiFormatter(colorLevel: ColorLevel, value: string, ansiEnable: strin
             while ((match = PARSE_CSI_SGI_REGEXP.exec(value)) !== null) {
                 if (lastIndex != match.index) {
                     if (csiCodes.length) {
-                        result += csiCodes.join(EMPTY_STRING);
+                        result += _lastCodes(csiCodes).join(EMPTY_STRING);
                         csiCodes = [];
                     }
 
@@ -276,11 +272,11 @@ function _ansiFormatter(colorLevel: ColorLevel, value: string, ansiEnable: strin
                         keptIntensity = true;
                     }
 
-                    // Reset color found, so re-enable the requested style, but don't add duplicate enable codes
-                    _addCode(csiCodes, ansiEnable);
+                    // Reset color found, so re-enable the requested style (without the duplicate enable codes)
+                    csiCodes.push(ansiEnable);
                 } else {
-                    // Add the existing CSI code, but avoid duplicates
-                    _addCode(csiCodes, match[0]);
+                    // Add the existing CSI code (without the duplicates)
+                    csiCodes.push(match[0]);
 
                     if (FULL_RESET_REGEXP.test(match[1])) {
                         // Special case -- full reset found (e.g. "", "0" or ";", an empty parameter is a 0), so
@@ -295,6 +291,7 @@ function _ansiFormatter(colorLevel: ColorLevel, value: string, ansiEnable: strin
                 lastIndex = match.index + match[0].length;
             }
     
+            csiCodes = _lastCodes(csiCodes);
             if (lastIndex < value.length) {
                 if (csiCodes.length) {
                     result += csiCodes.join(EMPTY_STRING);

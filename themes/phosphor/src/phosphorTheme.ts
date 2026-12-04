@@ -256,7 +256,9 @@ function _dimFormatter(colorLevel: ColorLevel, formatter: IThemeFormatter): IThe
  * `bgGreen + black + " PASS " + reset` (or a template string) the text is the dim phosphor on the lit background
  * (1.2:1 to 5.2:1 with the green theme and the xterm palette, depending on how the terminal shows the faint text),
  * use the nested form `bgGreen(black(" PASS "))` (or wrap the output with `white()`, which maps it as the text in a
- * background).
+ * background). The code that ends the dim style of a darker shade also ends bold (and the end of a dim background ends
+ * the reverse video), which their string form can't turn on again, e.g. the text after `red("b")` in
+ * `bold + "a " + red("b") + " c" + reset` isn't bold, use the nested form `bold("a " + red("b") + " c")`.
  *
  * The colors of the escape codes in the formatted text (e.g. the output of another program, including
  * the 256 colors and true colors) are also shown as shades of the phosphor, a 256 color with the same shade as the

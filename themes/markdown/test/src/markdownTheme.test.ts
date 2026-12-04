@@ -34,6 +34,43 @@ function _countMarkers(value: string): number {
     return value.replace(/[^\u2063\u2064]/g, "").length;
 }
 
+// Returns the markdown-it renderer, with the tildes next to a * or _ ignored when it's checked whether it opens or closes
+// the emphasis, as cmark-gfm (and comrak) do, e.g. the a and b are next to the ** in a~~**b
+function _skipTildes(renderer: any): any {
+    let base = renderer.inline.State;
+
+    function State(this: any) {
+        base.apply(this, arguments);
+    }
+
+    State.prototype = Object.create(base.prototype);
+    State.prototype.scanDelims = function (start: number, canSplitWord: boolean) {
+        let state = this;
+        let chr = this.src.charAt(start);
+        if (chr !== "~") {
+            let end = start;
+            while (end < this.posMax && this.src.charAt(end) === chr) {
+                end++;
+            }
+
+            let before = this.src.substring(0, start).replace(/~+$/, "");
+            let after = this.src.substring(end, this.posMax).replace(/^~+/, "");
+
+            // Another punctuation, as it's not the same run
+            after = after.charAt(0) === chr ? "!" + after.substring(1) : after;
+            state = { src: before + this.src.substring(start, end) + after };
+            state.posMax = state.src.length;
+            start = before.length;
+        }
+
+        return base.prototype.scanDelims.call(state, start, canSplitWord);
+    };
+
+    renderer.inline.State = State;
+
+    return renderer;
+}
+
 // The markdown-it renderers (a dev dependency of the repository): with inline HTML and the GFM tables and strikethrough
 // for the hosts that render HTML, without the HTML for Bitbucket, and CommonMark (without the extensions or the HTML),
 // which are only loaded in node, so the rendered HTML is not checked in a browser or a worker
@@ -51,6 +88,7 @@ function _markdownIt(host?: MarkdownHost): any {
                 _renderers.html = new MarkdownIt({ html: true });
                 _renderers.text = new MarkdownIt({ html: false });
                 _renderers.commonmark = new MarkdownIt("commonmark", { html: false });
+                _renderers.gfm = _skipTildes(new MarkdownIt({ html: true }));
             }
         } catch (e) {
             // Not available
@@ -66,6 +104,9 @@ function _assertHtml(markdown: string, html: string, host?: MarkdownHost) {
     let renderer = _markdownIt(host);
     if (renderer) {
         assert.equal(renderer.render(markdown).replace(/[\u2063\u2064]/g, ""), html, JSON.stringify(markdown));
+        if (renderer === _renderers.html) {
+            assert.equal(_renderers.gfm.render(markdown).replace(/[\u2063\u2064]/g, ""), html, "GFM " + JSON.stringify(markdown));
+        }
     }
 }
 
@@ -904,6 +945,62 @@ describe("Markdown theme", () => {
             _assertHtml(red("a\u2e43" + bold("[x]") + " b"), "<p>a\u2e43<strong>\u2060[x]\u2060</strong> b</p>\n", "commonmark");
         });
 
+        it("should use the markup that renders with both markdown-it and cmark-gfm next to a strikethrough", () => {
+            // cmark-gfm (and comrak) ignore the ~ next to a * or _, so the ** of **Was:**~~10~~ is next to the 1
+            arrForEach(["github", "gitlab", "azure-devops", "generic"] as MarkdownHost[], (host) => {
+                setTheme(createMarkdownTheme({ host: host }));
+                let supported = host === "github" || host === "gitlab";
+                let start = supported ? "" : "<span style=\"color:#cd0000\">";
+                let end = supported ? "" : "</span>";
+                let value = red("x " + bold("Was:") + strikethrough("10"));
+                assert.equal(value, _m(start + "x <b>Was:</b>~~10~~" + end), host);
+                _assertHtml(value, "<p>" + start + "x <b>Was:</b><s>10</s>" + end + "</p>\n");
+
+                value = red("x " + strikethrough("a") + italic(".b") + " y");
+                assert.equal(value, _m(start + "x ~~a~~<i>.b</i> y" + end), host);
+                _assertHtml(value, "<p>" + start + "x <s>a</s><i>.b</i> y" + end + "</p>\n");
+            });
+
+            // It's in the same emphasis, and it could close it
+            setTheme(createMarkdownTheme({ host: "github" }));
+            let value = bold(italic("x") + " y" + strikethrough("a") + italic("z"));
+            _assertHtml(value, "<p><b><em>x</em> y<s>a</s><em>z</em></b></p>\n");
+            value = bold("a" + strikethrough("b") + bold("c") + italic("d") + " e");
+            _assertHtml(value, "<p><strong>a<s>b</s>c<em>d</em> e</strong></p>\n");
+
+            // The Markdown markup is still used when both of them render it
+            assert.equal(red("x " + bold("Was") + strikethrough("10")), _m("x **Was**~~10~~"));
+            assert.equal(red("x " + bold("Was:") + " " + strikethrough("10")), _m("x **Was:** ~~10~~"));
+            assert.equal(red("x " + bold(strikethrough("Was:")) + " 10"), _m("x **~~Was:~~** 10"));
+            assert.equal(red("x " + strikethrough(bold("Was:")) + " 10"), _m("x ~~**Was:**~~ 10"));
+            assert.equal(red("x" + strikethrough(" " + bold("[Was]") + " ") + "10"), _m("x ~~**\\[Was\\]**~~ 10"));
+            assert.equal(red("~" + bold("a") + "~"), _m("\\~**a**\\~"));
+            _assertHtml(red("a~" + bold("b") + "~c"), "<p>a~<strong>b</strong>~c</p>\n");
+
+            // Also with the hosts that don't render HTML, where the emphasis of the Markdown is read in the same way
+            arrForEach(["bitbucket"] as MarkdownHost[], (host) => {
+                setTheme(createMarkdownTheme({ host: host }));
+                let values = [
+                    red("x " + bold("Was:") + strikethrough("10")),
+                    bold(italic("x") + " y" + strikethrough("a") + italic("z")),
+                    red("x " + strikethrough("a") + italic(".b") + " y")
+                ];
+                let html = [
+                    "<p>x <strong>Was:</strong><s>10</s></p>\n",
+                    "<p><strong><em>x</em> y<s>a</s><em>z</em></strong></p>\n",
+                    "<p>x <s>a</s><em>.b</em> y</p>\n"
+                ];
+                arrForEach(values, (value, idx) => {
+                    let renderer = _markdownIt(host);
+                    if (renderer) {
+                        arrForEach([renderer, _renderers.gfm], (theRenderer) => {
+                            assert.equal(theRenderer.render(value).replace(/[\u2060\u2063\u2064]/g, ""), html[idx], JSON.stringify(value));
+                        });
+                    }
+                });
+            });
+        });
+
         it("should treat a NUL and a surrogate that's not in a pair as a symbol", () => {
             setTheme(createMarkdownTheme({ host: "github" }));
             assert.equal(red("x" + bold("\0") + "y"), _m("x<b>\0</b>y"));
@@ -1059,6 +1156,16 @@ describe("Markdown theme", () => {
             assert.equal(red("#1 is first\n\\#2 is next"), _m("\\#&#8288;1 is first\n\\\\#&#8288;2 is next"));
             assert.equal(red("gh-1 GH-x GHI-1 a#b"), _m("gh-&#8288;1 GH-x GHI-1 a#b"));
             assert.equal(red("ARGH-1"), _m("ARGH-&#8288;1"));
+
+            // The GL-1 issue references of GitLab
+            assert.equal(red("See GL-12"), _m("See GL-12"));
+            setTheme(createMarkdownTheme({ host: "gitlab" }));
+            assert.equal(red("See GL-12, gl-1, GH-12 and GL-x"), _m("See GL-&#8288;12, gl-&#8288;1, GH-&#8288;12 and GL-x"));
+            assert.equal(red("URL-1 and GLX-1"), _m("URL-1 and GLX-1"));
+            assert.equal(red("a" + bold("GL-1")), _m("a**GL-&#8288;1**"));
+            assert.equal(escapeMarkdown("GL-12", "gitlab"), "GL-&#8288;12");
+            assert.equal(escapeMarkdown("GL-12", "azure-devops"), "GL-12");
+            setTheme(createMarkdownTheme({ host: "github" }));
 
             // Split by the markup of another color or style
             assert.equal(red("#" + bold("12") + " @" + italic("me")), _m("\\#&#8288;**12** @&#8288;*me*"));
@@ -1408,6 +1515,9 @@ describe("Markdown theme", () => {
             this.timeout(120000);
             arrForEach(HOSTS, (host) => {
                 let renderer = _markdownIt(host);
+
+                // Also as GitHub and GitLab read the emphasis next to a ~ (the other hosts don't)
+                let renderers = renderer ? (renderer === _renderers.html || host === "bitbucket" ? [renderer, _renderers.gfm] : [renderer]) : [];
                 let rand = _random(0x5eed + host.length * 7919);
                 let prev: _IFuzzValue | null = null;
                 setTheme(createMarkdownTheme({ host: host }));
@@ -1426,16 +1536,16 @@ describe("Markdown theme", () => {
                     assert.deepEqual(read.c, value.c, label);
                     assert.equal(reset(markdown), markdown, label);
 
-                    if (renderer) {
-                        let html = renderer.render(markdown);
+                    arrForEach(renderers, (theRenderer) => {
+                        let html = theRenderer.render(markdown);
                         assert.deepEqual(_htmlChars(html), value.c, label + "\n" + html);
 
                         // The markers keep the Markdown of the values next to each other apart
                         if (prev && markdown.charAt(0) === START && markdown.charAt(markdown.length - 1) === END) {
-                            html = renderer.render(prev.v + markdown);
+                            html = theRenderer.render(prev.v + markdown);
                             assert.deepEqual(_htmlChars(html), prev.c.concat(value.c), label + " after " + JSON.stringify(prev.v) + "\n" + html);
                         }
-                    }
+                    });
 
                     if (markdown.charAt(0) === START && markdown.charAt(markdown.length - 1) === END) {
                         prev = value;
@@ -1817,7 +1927,57 @@ describe("Markdown theme", () => {
 
         it("should not escape those characters after the start of a line", () => {
             assert.equal(escapeMarkdown("a # b - c + d = e > f 1. g 2) h : i / j ; k", "github"), "a # b - c + d = e > f 1. g 2) h : i / j ; k");
-            assert.equal(escapeMarkdown("Hello, world!", "github"), "Hello, world!");
+            assert.equal(escapeMarkdown("Hello, world! a", "github"), "Hello, world! a");
+        });
+
+        it("should escape a ! at the end of the text, so that a link after it is not an image", () => {
+            assert.equal(escapeMarkdown("Wow!", "github"), "Wow\\!");
+            assert.equal(escapeMarkdown("!", "gitlab"), "\\!");
+            assert.equal(escapeMarkdown("a!!", "github"), "a!\\!");
+            assert.equal(escapeMarkdown("a\\!", "github"), "a\\\\\\!");
+            assert.equal(escapeMarkdown("a!\nb!", "github"), "a!\nb\\!");
+            assert.equal(escapeMarkdown("a! ", "github"), "a! ");
+            assert.equal(escapeMarkdown("a!\n", "github"), "a!\n");
+            _assertHtml(escapeMarkdown("Wow!", "github") + "[docs](http://x)", "<p>Wow!<a href=\"http://x\">docs</a></p>\n");
+            _assertHtml(escapeMarkdown("a\\!", "github") + "[docs](http://x)", "<p>a\\!<a href=\"http://x\">docs</a></p>\n");
+
+            // The marker is between a formatted value and the link
+            setTheme(createMarkdownTheme({ host: "github" }));
+            assert.equal(reset("Wow!"), _m("Wow!"));
+            _assertHtml(reset("Wow!") + "[docs](http://x)", "<p>Wow!<a href=\"http://x\">docs</a></p>\n");
+        });
+
+        it("should escape the # characters at the end of a line, so that they're not the end of a heading", () => {
+            assert.equal(escapeMarkdown("Page #", "github"), "Page \\#");
+            assert.equal(escapeMarkdown("Page ##  ", "github"), "Page \\##  ");
+            assert.equal(escapeMarkdown("Page\t###\t", "github"), "Page\t\\###\t");
+            assert.equal(escapeMarkdown("a #\nb ##\r\nc", "github"), "a \\#\nb \\##\r\nc");
+            _assertHtml("## " + escapeMarkdown("Page #", "github"), "<h2>Page #</h2>\n");
+            _assertHtml("## " + escapeMarkdown("Page # ##", "github"), "<h2>Page # ##</h2>\n");
+            _assertHtml("## " + escapeMarkdown("Page ##  ", "github") + "\ntext", "<h2>Page ##</h2>\n<p>text</p>\n");
+            _assertHtml("# " + escapeMarkdown("#", "github"), "<h1>#</h1>\n");
+            _assertHtml("# " + escapeMarkdown("# #", "github"), "<h1># #</h1>\n");
+
+            // Not the ones that are not at the end, or that are part of a word
+            assert.equal(escapeMarkdown("a # b", "github"), "a # b");
+            assert.equal(escapeMarkdown("C#", "github"), "C#");
+            assert.equal(escapeMarkdown("a #b", "github"), "a #b");
+            _assertHtml("# " + escapeMarkdown("C# or F#", "github"), "<h1>C# or F#</h1>\n");
+
+            // Also the lines of a formatted value
+            setTheme(createMarkdownTheme({ host: "github" }));
+            assert.equal(red("Page #\nb"), _m("Page \\#\nb"));
+            _assertHtml("# " + red(bold("Page") + " #\nb"), "<h1><strong>Page</strong> #</h1>\n<p>b</p>\n");
+            assert.equal(reset(red("Page #\nb ##")), red("Page #\nb ##"));
+        });
+
+        it("should take a linear time for many # characters", () => {
+            arrForEach([strRepeat(" #", 50000), strRepeat("#", 100000), " " + strRepeat("#", 100000) + "a", "a" + strRepeat("#  ", 50000), strRepeat("a #\n", 50000)], (value, idx) => {
+                let start = utcNow();
+                escapeMarkdown(value, "github");
+                let time = utcNow() - start;
+                assert.isTrue(time < 3000, idx + ": took " + time + "ms");
+            });
         });
 
         it("should escape a backslash before punctuation, a word joiner or at the end of a line", () => {
@@ -1882,6 +2042,29 @@ describe("Markdown theme", () => {
             assert.equal(toMarkdownCell("a\\\nb", "github"), "a<br>b");
             _assertHtml(header + "| " + toMarkdownCell("`c|d`", "github") + " | x |",
                 "<table>\n<thead>\n<tr>\n<th>file</th>\n<th>status</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td><code>c|d</code></td>\n<td>x</td>\n</tr>\n</tbody>\n</table>\n");
+        });
+
+        it("should write a backslash at the end of the cell as an entity, as it would escape the | after it", () => {
+            assert.equal(toMarkdownCell(escapeMarkdown("C:\\temp\\", "github"), "github"), "C:\\temp&#92;");
+            assert.equal(toMarkdownCell("a\\", "github"), "a&#92;");
+            assert.equal(toMarkdownCell("a\\\\", "github"), "a&#92;");
+            assert.equal(toMarkdownCell("a\\\\\\", "github"), "a\\\\&#92;");
+            assert.equal(toMarkdownCell("a\\\\\\\\", "commonmark"), "a\\\\&#92;");
+            assert.equal(toMarkdownCell("\\\\", "bitbucket"), "&#92;");
+
+            // Not the other ones
+            assert.equal(toMarkdownCell("a\\\\ ", "github"), "a\\\\ ");
+            assert.equal(toMarkdownCell("a\\\\b", "github"), "a\\\\b");
+            assert.equal(toMarkdownCell("a\\\n", "github"), "a<br>");
+            assert.equal(toMarkdownCell("a\\|", "github"), "a\\|");
+            setTheme(createMarkdownTheme({ host: "github" }));
+            assert.equal(toMarkdownCell(red("a\\"), "github"), _m("a\\\\"));
+
+            arrForEach(["C:\\temp\\", "a\\\\", "a\\\\\\", "\\"], (value) => {
+                let cell = toMarkdownCell(escapeMarkdown(value, "github"), "github");
+                _assertHtml(header + "|" + cell + "|ok|",
+                    "<table>\n<thead>\n<tr>\n<th>file</th>\n<th>status</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>" + value + "</td>\n<td>ok</td>\n</tr>\n</tbody>\n</table>\n");
+            });
         });
 
         it("should keep the formatting (and the markers) of the formatted values", () => {

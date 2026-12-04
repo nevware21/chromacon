@@ -74,16 +74,18 @@ export function _detectColorSupport(): ColorLevel {
             return colorLevel;
         }
     
-        // The arguments override the environment: --no-color (or --color=false) disables the colors, a level (e.g.
-        // --color=16, --color=256 or --color=16m) is used as is, and --color (or --color=true) is the minimum level
+        // The arguments override the environment: --no-color (or --no-color=true or --color=false) disables the colors, a
+        // level (e.g. --color=16, --color=256 or --color=16m) is used as is, and --color (or --color=true) is the minimum
+        // level, while --no-color=false is ignored
         let argLevel = _argLevel("color", ColorLevel.AutoDetect, ColorLevel.AutoDetect);
-        if (argLevel === ColorLevel.None || _argLevel("no-color", ColorLevel.None) === ColorLevel.None) {
+        if (argLevel === ColorLevel.None || _argLevel("no-color", ColorLevel.Basic)) {
             // Explicitly Disabled
             return ColorLevel.None;
         }
 
+        let minLevel = ColorLevel.None;
         if (argLevel === ColorLevel.AutoDetect) {
-            colorLevel = ColorLevel.Basic;
+            colorLevel = minLevel = ColorLevel.Basic;
         } else if (!isUndefined(argLevel)) {
             return argLevel;
         }
@@ -143,7 +145,8 @@ export function _detectColorSupport(): ColorLevel {
     
         let teamCity = env.TEAMCITY_VERSION || "";
         if (teamCity) {
-            return /^(9\.(0*[1-9]\d*)\.|\d{2,}\.)/.test(teamCity) ? ColorLevel.Basic : (colorLevel || ColorLevel.None);
+            // An earlier version doesn't support the colors (whichever Windows version it's running on)
+            return /^(9\.(0*[1-9]\d*)\.|\d{2,}\.)/.test(teamCity) ? ColorLevel.Basic : minLevel;
         }
     
         if (env.COLORTERM === "truecolor" || env.COLORTERM === "24bit") {

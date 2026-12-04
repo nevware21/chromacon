@@ -436,6 +436,18 @@ describe("ansiToHtml", () => {
             assert.equal(ansiToHtml("a\x1b") + ansiToHtml("[31mred"), "a[31mred");
         });
 
+        it("should hold back the first half of a surrogate pair (e.g. an emoji) that is split across the chunks", () => {
+            let value = "\x1b[31m\ud83d\ude00";
+            let parser = createAnsiToHtmlParser();
+            assert.equal(parser.push(value.substring(0, 6)), "");
+            assert.equal(parser.push(value.substring(6)), "<span class=\"nwchroma-fg-1\">\ud83d\ude00</span>");
+            assert.equal(parser.end(), "");
+
+            // A first half without the other one is not lost
+            assert.equal(parser.push("a\ud83d"), "<span class=\"nwchroma-fg-1\">a</span>");
+            assert.equal(parser.end(), "<span class=\"nwchroma-fg-1\">\ud83d</span>");
+        });
+
         it("should complete the HTML of each chunk, and open a link again in the next chunk", () => {
             const LINK = "<a href=\"https://x.test/a\" rel=\"noopener noreferrer\">";
             let parser = createAnsiToHtmlParser();

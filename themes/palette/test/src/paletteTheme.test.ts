@@ -1591,6 +1591,108 @@ describe("palette basic colors of nested and readable text", () => {
         });
     });
 
+    it("should show the marked colors in the text in the same way, whatever was formatted before", function () {
+        this.timeout(60000);
+
+        // A map that swaps some colors, and one whose colors are mapped again by it
+        let palettes: IPalette[] = [
+            COLOR_BLIND_PALETTE, LOW_LIGHT_PALETTE,
+            { colors: DEFAULT_ANSI_PALETTE.slice(), basic: [0, 4, 5, 3, 1, 2, 6, 7, 8, 12, 13, 11, 9, 10, 14, 15] },
+            { colors: DEFAULT_ANSI_PALETTE.slice(), basic: [0, 2, 3, 4, 5, 6, 7, 1, 8, 9, 10, 11, 12, 13, 14, 14] }
+        ];
+        let values: string[] = [];
+        arrForEach([16, 24, 22, 52, 94, 160, 196, 208, 226, 231], (color) => {
+            arrForEach(["30", "31", "33", "34", "36", "37", "90", "91", "94", "97"], (code) => {
+                let bgCode = "" + (+code + 10);
+                values.push("\x1b[48;5;" + color + "m\x1b[39;" + code + "mx", "\x1b[38;5;" + color + "m\x1b[49;" + bgCode + "mx",
+                    "\x1b[39;" + code + ";48;5;" + color + "mx", "\x1b[1;49;" + bgCode + ";39;" + code + "mx\x1b[39my\x1b[0mz",
+                    "\x1b[38;5;39;" + code + ";48;2;39;49;" + color + ";39;" + code + "mx");
+            });
+        });
+
+        arrForEach(palettes, (palette) => {
+            let used = createPaletteTheme(palette);
+            setTheme(used);
+            setColorLevel(ColorLevel.Basic);
+            arrForEach(FG.concat(BG), (color) => {
+                color("z");
+            });
+            for (let color = 0; color < 256; color++) {
+                white("\x1b[38;5;" + color + "mz\x1b[0;48;5;" + color + "mz");
+                white("\x1b[38;5;" + color + ";48;5;" + (255 - color) + "mz");
+            }
+
+            arrForEach(values, (value, idx) => {
+                // A fresh theme is slow, so it's only used for some of the values
+                if (idx % 7 === 0) {
+                    setTheme(createPaletteTheme(palette));
+                    setColorLevel(ColorLevel.Basic);
+                    let fresh = [white(value), bold(value), bgBlue(value)];
+                    let nested = bold(white(value));
+                    setTheme(used);
+                    setColorLevel(ColorLevel.Basic);
+                    assert.deepEqual([white(value), bold(value), bgBlue(value)], fresh, JSON.stringify(value));
+                    assert.equal(bold(white(value)), nested, JSON.stringify(value));
+                }
+
+                // The colors are kept when the value is nested again, and each parameter is a valid code
+                let once = bold(value);
+                assert.isFalse(/:/.test(once), JSON.stringify(once));
+                assert.deepEqual(colors(bold(bold(once))), colors(once), JSON.stringify(value));
+            });
+        });
+    });
+
+    it("should check that a marked color in the text is readable", () => {
+        arrForEach([COLOR_BLIND_THEME, LOW_LIGHT_THEME], (theme) => {
+            setTheme(theme);
+            setColorLevel(ColorLevel.Basic);
+
+            // The theme remembers the black (and the white) that it mapped
+            white("\x1b[38;5;16mz\x1b[48;5;16mz\x1b[38;5;231mz\x1b[48;5;231mz");
+
+            // It was the black on the black
+            assert.deepEqual(colors(white("\x1b[48;5;24m\x1b[39;30mx")), [[0, 6]]);
+            assert.deepEqual(colors(white("\x1b[39;30m\x1b[48;5;24mx")), [[0, 6]]);
+            assert.deepEqual(colors(white("\x1b[1;39;30;48;5;24mx")), [[0, 6]]);
+            assert.deepEqual(colors(white("\x1b[48;5;24m\x1b[39;37mx")), [[7, 0]]);
+
+            // The same as the colors that aren't marked
+            arrForEach([22, 24, 52, 94, 160], (color) => {
+                for (let code = 30; code < 38; code++) {
+                    assert.deepEqual(colors(white("\x1b[48;5;" + color + "m\x1b[39;" + code + "mx")), colors(white("\x1b[48;5;" + color + "m\x1b[" + code + "mx")), color + " " + code);
+                    assert.deepEqual(colors(white("\x1b[38;5;" + color + "m\x1b[49;" + (code + 10) + "mx")), colors(white("\x1b[38;5;" + color + "m\x1b[" + (code + 10) + "mx")), color + " " + code);
+                }
+            });
+        });
+
+        // The colors that the color blind theme writes are not changed when they're nested
+        setTheme(COLOR_BLIND_THEME);
+        let value = white("\x1b[48;5;24m\x1b[39;30mx");
+        assert.deepEqual(colors(white(value)), [[0, 6]]);
+        assert.deepEqual(colors(bgWhite(bold(value))), [[0, 6]]);
+    });
+
+    it("should only map a marked color in the text that the basic map doesn't write", () => {
+        // The low-light map writes the normal colors, so a marked bright color is from another theme
+        setTheme(LOW_LIGHT_THEME);
+        setColorLevel(ColorLevel.Basic);
+        assert.equal(white("\x1b[39;31mx"), "\x1b[37m\x1b[39;31mx\x1b[39m");
+        assert.equal(white("\x1b[39;91mx"), "\x1b[37m\x1b[39;31mx\x1b[39m");
+        assert.equal(white("\x1b[49;101mx"), "\x1b[37m\x1b[49;41mx\x1b[39m");
+
+        // A swapped color is written by the map, so it's not mapped again (the red and the bright red)
+        setTheme(createPaletteTheme({ colors: [], basic: [0, 9, 2, 3, 4, 5, 6, 7, 8, 1] }));
+        setColorLevel(ColorLevel.Basic);
+        assert.equal(white("\x1b[39;31mx"), "\x1b[37m\x1b[39;31mx\x1b[39m");
+        assert.equal(white("\x1b[39;91mx"), "\x1b[37m\x1b[39;91mx\x1b[39m");
+        assert.equal(white("\x1b[31mx"), "\x1b[37m\x1b[39;91mx\x1b[39m");
+
+        // The arguments of the other colors are not a mark
+        assert.equal(white("\x1b[38;5;39;31mx"), "\x1b[37m\x1b[39;36;39;91mx\x1b[39m");
+        assert.equal(white("\x1b[48;2;1;2;49;101mx"), "\x1b[37m\x1b[49;44;49;41mx\x1b[39m");
+    });
+
     it("should use the black text or the white background when the basic colors of the pair are not readable", () => {
         arrForEach([LOW_LIGHT_THEME, COLOR_BLIND_THEME], (theme) => {
             setTheme(theme);

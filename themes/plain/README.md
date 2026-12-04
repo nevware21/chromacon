@@ -22,7 +22,7 @@ red("\x1b[32mpassed\x1b[39m");      // passed (the escape codes in the text are 
 `${red}Error${reset}`;              // Error
 ```
 
-Unlike `setColorLevel(ColorLevel.None)` with another theme, which leaves the text as is, the ANSI escape codes already in the text (e.g. the output of another program) are also removed, including with `ColorLevel.None`, so the output never contains escape codes (of a string that is not ended, e.g. `"a\x1b]0;title"`, only the introducer is removed, keeping the rest of the text). The self-contained browser bundles (`bundle/es5/umd/chromacon-plain.min.js`, ...) also register the theme when the script is loaded, before or after the core's script.
+Unlike `setColorLevel(ColorLevel.None)` with a theme that writes ANSI escape codes (such as the ANSI theme), which leaves the text as is, the ANSI escape codes already in the text (e.g. the output of another program) are also removed, including with `ColorLevel.None`, so the output never contains escape codes (of a string that is not ended, e.g. `"a\x1b]0;title"`, only the introducer is removed, keeping the rest of the text). The self-contained browser bundles (`bundle/es5/umd/chromacon-plain.min.js`, ...) also register the theme when the script is loaded, before or after the core's script.
 
 See [Plain Theme](https://nevware21.github.io/chromacon/Themes.html#plain-theme) for the details, and the [API Reference](https://nevware21.github.io/chromacon/typedoc/plain/index.html).
 

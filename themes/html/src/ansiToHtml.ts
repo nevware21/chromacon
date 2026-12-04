@@ -99,9 +99,10 @@ export interface IAnsiToHtmlOptions extends IHtmlStyleOptions {
 export interface IAnsiToHtmlParser {
     /**
      * Convert the next chunk to HTML, starting with the style left by the previous chunk. Like
-     * `createAnsiStyleParser()`, an incomplete escape sequence at the end of the chunk is held back
-     * and completed by the next chunk. The HTML of each chunk is complete, the tags are closed at
-     * the end of the chunk (and opened again by the next chunk), so it can be added to the page.
+     * `createAnsiStyleParser()`, an incomplete escape sequence (or the first half of a surrogate
+     * pair, e.g. of an emoji) at the end of the chunk is held back and completed by the next chunk.
+     * The HTML of each chunk is complete, the tags are closed at the end of the chunk (and opened
+     * again by the next chunk), so it can be added to the page.
      * @param chunk - The string to convert.
      * @returns The HTML of the chunk, with the text HTML-escaped.
      */
@@ -452,8 +453,9 @@ export function ansiToHtml(value: string, options?: IAnsiToHtmlOptions): string 
 /**
  * Create a stateful converter for ANSI output that's received in chunks (such as a line at a
  * time, or from a stream), which converts each chunk to HTML like {@link ansiToHtml}, with the
- * style (and link) left by the previous chunks. An escape sequence that is split across chunks is
- * held back until it's complete (like `createAnsiStyleParser()`), and the HTML of each chunk is
+ * style (and link) left by the previous chunks. An escape sequence (or a surrogate pair, e.g. an
+ * emoji) that is split across chunks is held back until it's complete (like
+ * `createAnsiStyleParser()`), and the HTML of each chunk is
  * complete (its tags are closed), so it can be added to the page as it arrives. Call `end()` when
  * the output ends, to convert the rest of a sequence that is still held back (e.g. a string that
  * is never ended). A string that is not ended is held back, so a stray introducer also holds back

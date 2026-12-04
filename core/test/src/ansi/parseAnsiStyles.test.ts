@@ -337,6 +337,57 @@ describe("parseAnsiStyles", () => {
             assert.deepEqual(parser.push(null as any), []);
         });
 
+        it("should hold back the first half of a surrogate pair that is split across chunks", () => {
+            let parser = createAnsiStyleParser();
+            assert.deepEqual(parser.push("\x1b[31ma\ud83d"), [{ text: "a", style: { fg: basic(1) } }]);
+            assert.deepEqual(parser.push(""), []);
+            assert.deepEqual(parser.push("\ude00b"), [{ text: "\ud83d\ude00b", style: { fg: basic(1) } }]);
+            assert.deepEqual(parser.end(), []);
+
+            // Only the first half
+            parser = createAnsiStyleParser();
+            assert.deepEqual(parser.push("\ud83d"), []);
+            assert.deepEqual(parser.state(), {});
+            assert.deepEqual(parser.push("\ude00"), [{ text: "\ud83d\ude00", style: {} }]);
+
+            // Not followed by the other half, which is the same as without the chunks
+            parser = createAnsiStyleParser();
+            assert.deepEqual(parser.push("a\ud83d"), [{ text: "a", style: {} }]);
+            assert.deepEqual(parser.push("b"), [{ text: "\ud83db", style: {} }]);
+            assert.deepEqual(parser.push("\ud83d"), []);
+            assert.deepEqual(parser.push("\x1b[1mc"), [{ text: "\ud83d", style: {} }, { text: "c", style: { bold: true } }]);
+            assert.deepEqual(parser.push("\ud83d"), []);
+            assert.deepEqual(parser.end(), [{ text: "\ud83d", style: { bold: true } }]);
+            assert.deepEqual(parser.end(), []);
+
+            // The second half, or a whole pair, is not held back
+            assert.deepEqual(parser.push("\ude00"), [{ text: "\ude00", style: { bold: true } }]);
+            assert.deepEqual(parser.push("\ud83d\ude00"), [{ text: "\ud83d\ude00", style: { bold: true } }]);
+        });
+
+        it("should return the same text for a value with surrogate pairs that is split anywhere", () => {
+            let value = "\x1b[31m\ud83d\ude00\x1b]8;;https://x.test/\ud83d\ude00\x07\ud83d\ude00 a\x1b[0m\ud83d\ude00\x1b]0;\ud83d\ude00\x1b\\\ud83d\ude00";
+            let expected = JSON.stringify(parseAnsiStyles(value));
+            for (let lp = 0; lp <= value.length; lp++) {
+                for (let next = lp; next <= value.length; next++) {
+                    let parser = createAnsiStyleParser();
+                    let runs = parser.push(value.substring(0, lp)).concat(parser.push(value.substring(lp, next)), parser.push(value.substring(next)), parser.end());
+                    let merged: any[] = [];
+                    arrForEach(runs, (run) => {
+                        assert.isFalse(/[\ud800-\udbff]$|^[\udc00-\udfff]/.test(run.text), lp + ", " + next + ": " + JSON.stringify(run.text));
+                        let last = merged[merged.length - 1];
+                        if (last && JSON.stringify(last.style) === JSON.stringify(run.style)) {
+                            last.text += run.text;
+                        } else {
+                            merged.push(run);
+                        }
+                    });
+
+                    assert.equal(JSON.stringify(merged), expected, lp + ", " + next);
+                }
+            }
+        });
+
         it("should drop the rest of a long unterminated string until its end", () => {
             let parser = createAnsiStyleParser();
             let payload = new Array(5000).join("x");

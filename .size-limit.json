@@ -163,7 +163,7 @@
     {
         "name": "markdown-full",
         "path": "themes/markdown/dist/es5/mod/chromacon-markdown.js",
-        "limit": "11.75 kb",
+        "limit": "11.9 kb",
         "brotli": false,
         "ignore": [
             "process",
@@ -176,7 +176,7 @@
     {
         "name": "markdown-zip",
         "path": "themes/markdown/dist/es5/mod/chromacon-markdown.js",
-        "limit": "5.65 kb",
+        "limit": "5.75 kb",
         "gzip": true,
         "ignore": [
             "process",
@@ -228,7 +228,7 @@
     {
         "name": "palette-zip",
         "path": "themes/palette/dist/es5/mod/chromacon-palette.js",
-        "limit": "4.2 kb",
+        "limit": "4.3 kb",
         "gzip": true,
         "ignore": [
             "process",
@@ -333,7 +333,7 @@
     {
         "name": "deps-palette-zip",
         "path": "themes/palette/dist/es6/mod/chromacon-palette.mjs",
-        "limit": "8.6 kb",
+        "limit": "8.8 kb",
         "gzip": true,
         "ignore": [
             "process",
@@ -353,7 +353,7 @@
     {
         "name": "deps-themes-zip",
         "path": "themes/all/dist/es6/mod/chromacon-themes.mjs",
-        "limit": "19.85 kb",
+        "limit": "20 kb",
         "gzip": true,
         "ignore": [
             "process",

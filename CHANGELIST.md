@@ -48,7 +48,7 @@
 - **escapeAnsi**: also escapes any ESC or 8-bit introducer that is not a part of a complete escape sequence
 - **Nested formatting**: restores the outer style after compound codes (e.g. `0;32`), off codes with leading zeros and 8-bit codes, turns off a nested `dim()` (or `bold()`) before the outer one is restored, as they share the off code (e.g. the " c" of `bold(red("a " + dim("b") + " c"))` is no longer dim), restores the underline after the colon form that turns it off (`4:0`), no longer treats a sequence with a private marker (e.g. `ESC[>4;2m`) as a reset, and no longer writes a redundant code when the nested style is turned off at the end (e.g. `bold("Hello " + dim("World"))`) or repeats the codes when the formatted text is nested again
 - **Values**: every value is formatted as its string, and `null` and `undefined` as an empty string
-- **Color detection**: `NO_COLOR` (when it's not empty) disables the colors, `--no-color` and `--color=false` now disable them, and `--color=<level>` (e.g. `--color=16` or `--color=256`) is no longer replaced by the detected level, the Windows version is also detected in an ES module
+- **Color detection**: `NO_COLOR` (when it's not empty) disables the colors, `--no-color` (or `--no-color=true`) and `--color=false` now disable them while `--no-color=false` is ignored, and `--color=<level>` (e.g. `--color=16` or `--color=256`) is no longer replaced by the detected level, the Windows version is also detected in an ES module
 
 ## Breaking Changes
 
