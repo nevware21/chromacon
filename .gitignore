@@ -111,8 +111,15 @@ package-deps.json
 package-lock.json
 .nyc_output/
 **/.nyc_output/**
+.nyc_output-*/
 
 
 #ignore lib Readme
 core/README.md
 core/LICENSE
+themes/html/LICENSE
+themes/markdown/LICENSE
+themes/palette/LICENSE
+themes/phosphor/LICENSE
+themes/plain/LICENSE
+themes/all/LICENSE

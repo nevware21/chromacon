@@ -116,9 +116,10 @@
  *     return styles.reduce((styledText, styleFn) => styleFn(styledText), text);
  * }
  *
+ * // Each style wraps the text so far, so the last style (underline) is the outermost
  * const result = applyStylePipeline("Formatted Text", [bold, underline]);
  * console.log(result);
- * // Output: "\x1b[1m\x1b[4mFormatted Text\x1b[24m\x1b[22m"
+ * // Output: "\x1b[4m\x1b[1mFormatted Text\x1b[22m\x1b[24m"
  * ```
  *
  * @example
@@ -175,7 +176,7 @@
  * @see {@link CsiColor} - Similar type for color formatting (red, blue, green, etc.)
  * @see {@link ColorLevel} - Enumeration controlling overall formatting support
  *
- * @since 1.0.0
+ * @since 0.1.0
  */
 export type CsiStyle = (value: string) => string;
 
@@ -329,7 +330,7 @@ export type CsiStyle = (value: string) => string;
  * @see {@link ColorLevel} - Enumeration controlling overall theme formatting support
  * @see {@link isColorSupported} - Check if formatting output is supported
  *
- * @since 1.0.0
+ * @since 0.1.0
  */
 export type ChromaStyle = CsiStyle & string;
 
@@ -452,7 +453,7 @@ export type ChromaStyle = CsiStyle & string;
  * @see {@link CsiStyle} - Similar type for style formatting (bold, italic, etc.)
  * @see {@link ColorLevel} - Enumeration controlling color support levels
  *
- * @since 1.0.0
+ * @since 0.1.0
  */
 export type CsiColor = (value: string) => string;
 
@@ -576,6 +577,7 @@ export type CsiColor = (value: string) => string;
  * @see {@link ColorLevel} - Enumeration of supported color levels
  * @see {@link isColorSupported} - Check if color output is supported
  * @see {@link setColorLevel} - Manually configure color support level
+ * @since 0.1.0
  */
 export type ChromaColor = CsiColor & string;
 

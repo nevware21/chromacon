@@ -6,17 +6,19 @@
  * Licensed under the MIT license.
  */
 
+import { asString, isNullOrUndefined } from "@nevware21/ts-utils";
 import { ChromaColor } from "../interfaces/types";
 import { DEFAULT_RESET, EMPTY_STRING } from "./consts";
 import { IColorDef } from "../interfaces/IColorDef";
 import { IThemeFormatter } from "../interfaces/IThemeFormatter";
 import { _activeTheme } from "../theme/_activeTheme";
 import { ColorLevel } from "../enums/ColorLevel";
-import { _setToString } from "../internal/setToString";
+import { setToString } from "./setToString";
 import { _ISystemTheme } from "../interfaces/_ISystemTheme";
+import { _IListener } from "../interfaces/_IListener";
 
 function _getFormatter(theme: _ISystemTheme, color: IColorDef, reset: IColorDef): IThemeFormatter {
-    return theme.formatter(theme.colorLvl, color, reset);
+    return theme.f(theme.l, color, reset);
 }
 
 /**
@@ -28,25 +30,38 @@ function _getFormatter(theme: _ISystemTheme, color: IColorDef, reset: IColorDef)
 /*#__NO_SIDE_EFFECTS__*/
 export function _createCsiColor(color: IColorDef, reset: IColorDef = DEFAULT_RESET): ChromaColor {
     let themeFormatter: IThemeFormatter | null = null;
-    
-    let _initFormatter = () => {
-        themeFormatter = _getFormatter(_activeTheme.v, color, reset);
-        // Add listener to reset the cached formatter if the theme changes
-        _activeTheme.v.listen((sysTheme) => {
-            themeFormatter = _getFormatter(sysTheme, color, reset);
-        });
+    let formatterTheme: _ISystemTheme | null = null;
+    let listener: _IListener | null = null;
+
+    let _initFormatter = (theme: _ISystemTheme) => {
+        if (theme !== formatterTheme) {
+            // First use or the active theme has been replaced, create the formatter first so that it's
+            // retried on the next use if the theme throws, then stop listening to the previous theme
+            let formatter = _getFormatter(theme, color, reset);
+            listener && listener.r();
+            formatterTheme = theme;
+            themeFormatter = formatter;
+            // Add listener to recreate the cached formatter on its next use when the theme (color level) changes,
+            // which is also retried if the theme throws
+            listener = theme.w(() => {
+                formatterTheme = null;
+            });
+        }
     };
 
     function format(value: string): string {
-        let result = value;
+        // Format null and undefined as an empty string, so that they don't throw or show as "null" with any theme, and
+        // any other value as its string (at every color level, and with every theme)
+        let result = isNullOrUndefined(value) ? EMPTY_STRING : asString(value);
         let currentTheme = _activeTheme.v;
-        let colorLevel = currentTheme.colorLvl;
+        let colorLevel = currentTheme.l;
         if (colorLevel !== ColorLevel.None) {
-            if (!themeFormatter) {
-                _initFormatter();
-            }
+            _initFormatter(currentTheme);
 
-            result = themeFormatter ? themeFormatter.format(value) : result;
+            result = themeFormatter ? themeFormatter.format(result) : result;
+        } else if (currentTheme.t) {
+            // Without colors or styles, the theme may still need to format (e.g. escape) the text
+            result = currentTheme.t(result);
         }
 
         return result;
@@ -55,23 +70,17 @@ export function _createCsiColor(color: IColorDef, reset: IColorDef = DEFAULT_RES
     function _toString(): string {
         let result: string = EMPTY_STRING;
         let currentTheme = _activeTheme.v;
-        let colorLevel = currentTheme.colorLvl;
+        let colorLevel = currentTheme.l;
         if (colorLevel !== ColorLevel.None) {
-            if (!themeFormatter) {
-                _initFormatter();
-            }
-            
+            _initFormatter(currentTheme);
+
             result = themeFormatter ? themeFormatter.toString() : EMPTY_STRING;
         }
 
         return result;
     }
 
-    _setToString(format, {
-        v: _toString,
-        e: false,
-        w: false
-    });
+    setToString(format, _toString);
 
     return format as ChromaColor;
 }

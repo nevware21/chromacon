@@ -325,5 +325,84 @@ describe("stripAnsi", () => {
             const expected = "Hello my old friend";
             assert.equal(stripAnsi(input), expected);
         });
+
+        it("should strip CSI sequences with intermediate bytes", () => {
+            // DECSCUSR (set cursor style) and DECSTR (soft terminal reset)
+            assert.equal(stripAnsi("Hello\x1b[2 q darkness\x1b[!p my old friend"), "Hello darkness my old friend");
+            assert.equal(stripAnsi("Hello\x9b2 q darkness"), "Hello darkness");
+        });
+
+        it("should strip OSC sequences containing non-ASCII characters", () => {
+            assert.equal(stripAnsi("\x1b]0;título 🎨\x07Hello darkness"), "Hello darkness");
+            assert.equal(stripAnsi("\x1b]8;;https://example.com/ünïcödé\x1b\\Hello\x1b]8;;\x1b\\ darkness"), "Hello darkness");
+        });
+
+        it("should strip the escape sequences that are interrupted by another one, as a terminal does", () => {
+            assert.equal(stripAnsi("\x1b[31\x1b[32mx"), "x");
+            assert.equal(stripAnsi("\x1b]0;title\x1b[1mbold"), "bold");
+            assert.equal(stripAnsi("\x1b[\x9b31mx"), "x");
+            assert.equal(stripAnsi("\x1bPdata\x9d0;t\x07x"), "x");
+        });
+
+        it("should strip the strings with any characters in their payload", () => {
+            assert.equal(stripAnsi("\x1b]0;ti\x7ftle\x07after"), "after");
+            assert.equal(stripAnsi("\x1b]8;;https://x/\x01\x00\x07link\x1b]8;;\x07"), "link");
+        });
+
+        it("should leave a string that is not ended, so that the rest of the value is not lost", () => {
+            assert.equal(stripAnsi("\x1b]0;my title\nline 1\nline 2\nline 3"), "\x1b]0;my title\nline 1\nline 2\nline 3");
+            assert.equal(stripAnsi("see \x1b]8;;http://x link text and more"), "see \x1b]8;;http://x link text and more");
+            assert.equal(stripAnsi("abc\x1bPdef ghi"), "abc\x1bPdef ghi");
+
+            // A misdecoded character (the last byte of the UTF-8 of a quote) that is an 8-bit introducer
+            assert.equal(stripAnsi("caf\x9d and the rest of the line"), "caf\x9d and the rest of the line");
+            assert.equal(stripAnsi("abc\x90def ghi"), "abc\x90def ghi");
+        });
+
+        it("should cancel a sequence with CAN or SUB, as a terminal does", () => {
+            assert.equal(stripAnsi("a\x1b]0;t\x18visible text"), "avisible text");
+            assert.equal(stripAnsi("a\x1b]0;t\x1avisible text"), "avisible text");
+            assert.equal(stripAnsi("a\x9d0;t\x18b"), "ab");
+            assert.equal(stripAnsi("a\x1bPq#0\x18b"), "ab");
+            assert.equal(stripAnsi("a\x1b[31\x18b"), "ab");
+            assert.equal(stripAnsi("a\x9b31\x1ab"), "ab");
+            assert.equal(stripAnsi("a\x1b\x18b"), "ab");
+            assert.equal(stripAnsi("a\x1b\x1ab"), "ab");
+        });
+
+        it("should not leave an ESC from an incomplete sequence", () => {
+            assert.equal(stripAnsi("a\x1b\x1b[31mb"), "ab");
+            assert.equal(stripAnsi("a\x1b"), "a");
+            assert.equal(stripAnsi("a\x1b\x9b31mb"), "ab");
+
+            // A control character ends a CSI (a terminal runs it), and the text after it is kept
+            assert.equal(stripAnsi("a\x1b[31\nB"), "a\nB");
+            assert.equal(stripAnsi("a\x1b[31\tB"), "a\tB");
+
+            // A parameter byte after an intermediate byte is a part of the CSI, up to its final byte
+            assert.equal(stripAnsi("a\x1b[1 2mb"), "ab");
+        });
+
+        it("should strip the ESC of a private (Fp) sequence without the text after it", () => {
+            assert.equal(stripAnsi("x\x1b5nice"), "xnice");
+            assert.equal(stripAnsi("x\x1b6next"), "xnext");
+            assert.equal(stripAnsi("x\x1b[5nice"), "xice");
+        });
+    });
+});
+
+describe("stripAnsi string terminators", () => {
+    it("should only end an OSC with a BEL, which is a part of the payload of the other strings", () => {
+        assert.equal(stripAnsi("a\x1b]0;title\x07b"), "ab");
+        assert.equal(stripAnsi("a\x9d0;title\x07b"), "ab");
+        assert.equal(stripAnsi("\x1bPq\x07rest\x1b\\X"), "X");
+        assert.equal(stripAnsi("\x90q\x07rest\x9cX"), "X");
+        assert.equal(stripAnsi("\x1bXsos\x07more\x9cX"), "X");
+        assert.equal(stripAnsi("\x1b^pm\x07more\x1b\\X"), "X");
+        assert.equal(stripAnsi("\x1b_apc\x07more\x1b\\X"), "X");
+
+        // Still cancelled by CAN or SUB, and interrupted by another escape sequence
+        assert.equal(stripAnsi("\x1bPq\x07rest\x18X"), "X");
+        assert.equal(stripAnsi("\x1bPq\x07rest\x1b[31mX"), "X");
     });
 });
