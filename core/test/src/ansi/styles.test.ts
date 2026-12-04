@@ -134,8 +134,8 @@ describe("Text Styles", () => {
                                 // bold(normal(dim())) - as normal ends with \x1b[22m which also ends bold, the explicit setting of normal is ignored for ANSI operations
                                 assert.equals(nested, "\x1b[1mHello " + "\x1b[2mWorld\x1b[22m", _format(nested));
                             } else {
-                                // bold(style(dim())) - bold, style, dim, restore bold, end style, end bold
-                                assert.equals(nested, "\x1b[1m" + start + "Hello " + "\x1b[2mWorld\x1b[1m" + end + "\x1b[22m", _format(nested));
+                                // bold(style(dim())) - bold, style, dim, end style, end bold (nothing follows the dim, so bold is not restored)
+                                assert.equals(nested, "\x1b[1m" + start + "Hello " + "\x1b[2mWorld" + end + "\x1b[22m", _format(nested));
                             }
                         });
 

@@ -10,20 +10,29 @@ import { isNullOrUndefined } from "@nevware21/ts-utils";
 import { ColorLevel } from "../enums/ColorLevel";
 import { _detectColorSupport } from "./_detect";
 import { _resetRuntime } from "./runtime";
-import { _activeTheme } from "../theme/_activeTheme";
+import { _activeTheme, _setColorDetector, _setColorLevel } from "../theme/_activeTheme";
 
 /**
  * Manually set the color detector function to use for detecting the color level.
- * If the function is not provided, the default automatic detection will be used.
- * @param detectFn - The function to use for detecting the color level
+ * If the function is not provided, the theme's own detector (if it has one) or the default automatic detection will be used.
+ * The detector is used the next time the color level is detected, which is on first use, when the
+ * theme is changed or after `setColorLevel()` (or `setColorLevel(ColorLevel.AutoDetect)`), so call
+ * `setColorLevel()` to detect the color level again once the color level has been used. The detector
+ * is kept when the theme is changed (e.g. with `setTheme()`), until it's removed with
+ * `setColorDetector()`, and a theme with its own color level (e.g. the HTML theme) only detects the
+ * color level (with the detector) after `setColorLevel(ColorLevel.AutoDetect)` is called while it's
+ * the active theme.
+ * @param detectFn - The function to use for detecting the color level, when not provided the
+ * theme's own detector (if it has one) or the default automatic detection is used again.
  * @example
  * ```ts
- * import { setColorDetector, ColorLevel } from "@nevware21/chromacon";
+ * import { setColorDetector, setColorLevel, isTrueColorSupported, ColorLevel } from "@nevware21/chromacon";
  *
  * setColorDetector(() => {
  *    // Custom detection logic
- *   return ColorLevel.TrueColor;
+ *   return ColorLevel.Rgb;
  * });
+ * setColorLevel();         // Detect the color level with the new detector
  *
  * // Check if the terminal supports true color
  * if (isTrueColorSupported()) {
@@ -32,28 +41,28 @@ import { _activeTheme } from "../theme/_activeTheme";
  *
  * // Reset to automatic detection
  * setColorDetector();
+ * setColorLevel();
  * ```
  */
-/*#__NO_SIDE_EFFECTS__*/
-export function setColorDetector(detectFn: () => ColorLevel): void {
+export function setColorDetector(detectFn?: () => ColorLevel): void {
     _resetRuntime();
-    if (_activeTheme.v) {
-        _activeTheme.v.detector(detectFn);
-    }
+    _setColorDetector(detectFn);
 }
 
 /**
  * Manually set the current color level, overriding the automatic detection.
  * if the level is not provided, the automatic detection will be used, resetting any
- * manual or previously detected level.
+ * manual or previously detected level. The color level is kept when the theme is changed
+ * (e.g. with `setTheme()`), up to the theme's own color level (its maximum), until it's
+ * reset with `setColorLevel()`.
  *
- * @param level The color level to set
+ * @param level - The color level to set
  * @example
  * ```ts
- * import { setColorLevel, ColorLevel } from "@nevware21/chromacon";
+ * import { setColorLevel, isRgb256ColorSupported, isTrueColorSupported, ColorLevel } from "@nevware21/chromacon";
  *
  * // Set the color level to 256 colors
- * setColorLevel(ColorLevel.Rgb256);
+ * setColorLevel(ColorLevel.Ansi256);
  *
  * // Check if the terminal supports 256 colors
  * if (isRgb256ColorSupported()) {
@@ -69,12 +78,11 @@ export function setColorDetector(detectFn: () => ColorLevel): void {
  * }
  * ```
  */
-/*#__NO_SIDE_EFFECTS__*/
 export function setColorLevel(level?: ColorLevel): void {
     // Also reset the runtime for the global colorLevel for compatibility
     // _resetRuntime();
 
-    _activeTheme.v.colorLvl = isNullOrUndefined(level) ? ColorLevel.AutoDetect : level;
+    _setColorLevel(isNullOrUndefined(level) ? ColorLevel.AutoDetect : level);
 }
 
 /**
@@ -87,11 +95,11 @@ export function setColorLevel(level?: ColorLevel): void {
  * // Get the current color level
  * let level = getColorLevel();
  *
- * if (level === ColorLevel.TrueColor) {
+ * if (level === ColorLevel.Rgb) {
  *  console.log("True color is supported");
  * }
  *
- * if (level === ColorLevel.Rgb256) {
+ * if (level === ColorLevel.Ansi256) {
  *   console.log("256 colors are supported");
  * }
  *
@@ -102,7 +110,7 @@ export function setColorLevel(level?: ColorLevel): void {
  */
 /*#__NO_SIDE_EFFECTS__*/
 export function getColorLevel(): ColorLevel {
-    return _activeTheme.v ? _activeTheme.v.colorLvl : _detectColorSupport();
+    return _activeTheme.v ? _activeTheme.v.l : _detectColorSupport();
 }
 
 /**
