@@ -30,7 +30,7 @@ npm install @nevware21/chromacon --save
 - **Text Styling** - Bold, italic, underline, strikethrough, and more
 - **Smart Color Restoration** - Automatic color context restoration when nesting color functions
 - **Output Optimization** - Intelligent removal of redundant ANSI escape sequences for cleaner output
-- **Theming System** - Built-in theme support with multiple themes in upcoming releases
+- **Theming System** - Built-in ANSI, HTML, Markdown, plain text, low-light, color blind, green screen, amber screen and white screen themes, plus custom themes
 - **Automatic Detection** - Intelligent color support detection for different environments
 - **Type Safety** - Full TypeScript support with comprehensive type definitions
 - **Cross-Platform** - Works in Node.js, browsers, and web workers
@@ -93,7 +93,6 @@ import { red, reset } from "@nevware21/chromacon";
 
 console.log(`${red}This is red text${reset}`);
 console.log(red + "This is red text" + reset);
-console.log(red.concat("This is red text").concat(reset))
 ```
 
 ### Smart Color Restoration
@@ -139,10 +138,23 @@ See [API Reference](https://nevware21.github.io/chromacon/#api-reference) for fu
 | Color Support Detection | <code>[isColorSupported](https://nevware21.github.io/chromacon/typedoc/core/functions/isColorSupported.html)(); [isRgb256ColorSupported](https://nevware21.github.io/chromacon/typedoc/core/functions/isRgb256ColorSupported.html)(); [isTrueColorSupported](https://nevware21.github.io/chromacon/typedoc/core/functions/isTrueColorSupported.html)()</code> |
 | Manual Configuration | <code>[setColorLevel](https://nevware21.github.io/chromacon/typedoc/core/functions/setColorLevel.html)(); [getColorLevel](https://nevware21.github.io/chromacon/typedoc/core/functions/getColorLevel.html)(); [setColorDetector](https://nevware21.github.io/chromacon/typedoc/core/functions/setColorDetector.html)()</code> |
 | Text Processing | <code>[stripAnsi](https://nevware21.github.io/chromacon/typedoc/core/functions/stripAnsi.html)(); [matchAnsi](https://nevware21.github.io/chromacon/typedoc/core/functions/matchAnsi.html)(); [parseAnsi](https://nevware21.github.io/chromacon/typedoc/core/functions/parseAnsi.html)(); [replaceAnsi](https://nevware21.github.io/chromacon/typedoc/core/functions/replaceAnsi.html)(); [escapeAnsi](https://nevware21.github.io/chromacon/typedoc/core/functions/escapeAnsi.html)()</code> |
+| Style Parsing | <code>[parseAnsiStyles](https://nevware21.github.io/chromacon/typedoc/core/functions/parseAnsiStyles.html)(); [createAnsiStyleParser](https://nevware21.github.io/chromacon/typedoc/core/functions/createAnsiStyleParser.html)(); [getSgrName](https://nevware21.github.io/chromacon/typedoc/core/functions/getSgrName.html)()</code> |
+| HTML Output | <code>[ansiToHtml](https://nevware21.github.io/chromacon/typedoc/html/functions/ansiToHtml.html)(); [createAnsiToHtmlParser](https://nevware21.github.io/chromacon/typedoc/html/functions/createAnsiToHtmlParser.html)(); [ansiColorToCss](https://nevware21.github.io/chromacon/typedoc/core/functions/ansiColorToCss.html)(); [ansi256ToRgb](https://nevware21.github.io/chromacon/typedoc/core/functions/ansi256ToRgb.html)(); [rgbToAnsi256](https://nevware21.github.io/chromacon/typedoc/core/functions/rgbToAnsi256.html)(); [hexToRgb](https://nevware21.github.io/chromacon/typedoc/core/functions/hexToRgb.html)(); [createPhosphorColorMap](https://nevware21.github.io/chromacon/typedoc/phosphor/functions/createPhosphorColorMap.html)(); [createPaletteColorMap](https://nevware21.github.io/chromacon/typedoc/palette/functions/createPaletteColorMap.html)()</code> |
+| Markdown Output | <code>[setMarkdownHost](https://nevware21.github.io/chromacon/typedoc/markdown/functions/setMarkdownHost.html)(); [getMarkdownHost](https://nevware21.github.io/chromacon/typedoc/markdown/functions/getMarkdownHost.html)(); [escapeMarkdown](https://nevware21.github.io/chromacon/typedoc/markdown/functions/escapeMarkdown.html)(); [toMarkdownCell](https://nevware21.github.io/chromacon/typedoc/markdown/functions/toMarkdownCell.html)()</code> |
+| Themes | <code>[setTheme](https://nevware21.github.io/chromacon/typedoc/core/functions/setTheme.html)(); [getTheme](https://nevware21.github.io/chromacon/typedoc/core/functions/getTheme.html)(); [registerTheme](https://nevware21.github.io/chromacon/typedoc/core/functions/registerTheme.html)(); [requestTheme](https://nevware21.github.io/chromacon/typedoc/core/functions/requestTheme.html)(); [createHtmlTheme](https://nevware21.github.io/chromacon/typedoc/html/functions/createHtmlTheme.html)(); [createMarkdownTheme](https://nevware21.github.io/chromacon/typedoc/markdown/functions/createMarkdownTheme.html)(); [createPhosphorTheme](https://nevware21.github.io/chromacon/typedoc/phosphor/functions/createPhosphorTheme.html)(); [createPaletteTheme](https://nevware21.github.io/chromacon/typedoc/palette/functions/createPaletteTheme.html)()</code> |
+| Theme Authoring | <code>[createAnsiFormatter](https://nevware21.github.io/chromacon/typedoc/core/functions/createAnsiFormatter.html)(); [getAnsiCsi](https://nevware21.github.io/chromacon/typedoc/core/functions/getAnsiCsi.html)(); [applySgr](https://nevware21.github.io/chromacon/typedoc/core/functions/applySgr.html)(); [isSgrOff](https://nevware21.github.io/chromacon/typedoc/core/functions/isSgrOff.html)(); [setToString](https://nevware21.github.io/chromacon/typedoc/core/functions/setToString.html)(); [createSgrColorMapper](https://nevware21.github.io/chromacon/typedoc/core/functions/createSgrColorMapper.html)()</code> |
+
+### Constants
+
+| Type | Constants |
+|------|-----------|
+| Themes | <code>[ANSI_THEME](https://nevware21.github.io/chromacon/typedoc/core/variables/ANSI_THEME.html); [HTML_THEME](https://nevware21.github.io/chromacon/typedoc/html/variables/HTML_THEME.html); [MARKDOWN_THEME](https://nevware21.github.io/chromacon/typedoc/markdown/variables/MARKDOWN_THEME.html); [PLAIN_THEME](https://nevware21.github.io/chromacon/typedoc/plain/variables/PLAIN_THEME.html); [LOW_LIGHT_THEME](https://nevware21.github.io/chromacon/typedoc/palette/variables/LOW_LIGHT_THEME.html); [COLOR_BLIND_THEME](https://nevware21.github.io/chromacon/typedoc/palette/variables/COLOR_BLIND_THEME.html); [GREEN_THEME](https://nevware21.github.io/chromacon/typedoc/phosphor/variables/GREEN_THEME.html); [AMBER_THEME](https://nevware21.github.io/chromacon/typedoc/phosphor/variables/AMBER_THEME.html); [WHITE_THEME](https://nevware21.github.io/chromacon/typedoc/phosphor/variables/WHITE_THEME.html)</code> |
+| Phosphors | <code>[GREEN_PHOSPHOR](https://nevware21.github.io/chromacon/typedoc/phosphor/variables/GREEN_PHOSPHOR.html); [AMBER_PHOSPHOR](https://nevware21.github.io/chromacon/typedoc/phosphor/variables/AMBER_PHOSPHOR.html); [WHITE_PHOSPHOR](https://nevware21.github.io/chromacon/typedoc/phosphor/variables/WHITE_PHOSPHOR.html)</code> |
+| Palettes | <code>[DEFAULT_ANSI_PALETTE](https://nevware21.github.io/chromacon/typedoc/core/variables/DEFAULT_ANSI_PALETTE.html); [LOW_LIGHT_PALETTE](https://nevware21.github.io/chromacon/typedoc/palette/variables/LOW_LIGHT_PALETTE.html); [COLOR_BLIND_PALETTE](https://nevware21.github.io/chromacon/typedoc/palette/variables/COLOR_BLIND_PALETTE.html)</code> |
 
 ## Usage Examples
 
-See [Usage Examples](docs/UsageExamples.md) for comprehensive examples including:
+See [Usage Examples](https://nevware21.github.io/chromacon/UsageExamples.html) for comprehensive examples including:
 
 - Function usage vs string usage patterns
 - Smart color restoration
@@ -150,6 +162,8 @@ See [Usage Examples](docs/UsageExamples.md) for comprehensive examples including
 - Conditional formatting
 - Color level configuration
 - Text processing utilities
+
+See [Themes and HTML Output](https://nevware21.github.io/chromacon/Themes.html) for the HTML, Markdown, plain text, low-light, color blind, green screen, amber screen and white screen themes, the stylesheet for the HTML classes, converting ANSI output to HTML, and screenshots of each theme.
 
 ## Color Support Levels
 
@@ -162,12 +176,20 @@ Chromacon automatically detects and adapts to different color support levels:
 | `Ansi256` | 8-bit color palette | 256 colors |
 | `Rgb` | True color support | 16.7 million colors |
 
+In node, the color level is detected from (in order):
+- the `FORCE_COLOR` environment variable (e.g. `FORCE_COLOR=1`, `FORCE_COLOR=256` or `FORCE_COLOR=16m`);
+- the `--no-color` (or `--no-colors`, or `--no-color=true`) argument, which disables the colors (`--no-color=false` is ignored), and the `--color=<level>` (or `--colors=<level>`) argument, e.g. `--color=16`, `--color=256`, `--color=16m` or `--color=false`, while `--color` (or `--color=true`) is the minimum level (the rest of the detection may find a higher level);
+- the `NO_COLOR` environment variable, which disables the colors when it's not empty (see [no-color.org](https://no-color.org)), unless an argument enables them;
+- the CI service, the terminal (`TERM`, `COLORTERM`, `TERM_PROGRAM`) and the Windows version.
+
+Use `setColorLevel()` (or `setColorDetector()`) to set the color level, which is kept when the theme is changed.
+
 ## TypeScript Support
 
 Chromacon is built with TypeScript and provides comprehensive type definitions:
 
 ```typescript
-import { ChromaColor, ChromaStyle, ColorLevel } from "@nevware21/chromacon";
+import { ChromaColor, ChromaStyle, ColorLevel, red, bold } from "@nevware21/chromacon";
 
 // Type-safe color functions
 const errorColor: ChromaColor = red;
@@ -177,57 +199,108 @@ const titleStyle: ChromaStyle = bold;
 const level: ColorLevel = ColorLevel.Ansi256;
 ```
 
+The type definitions need TypeScript 4.5 or later (or 3.6 or later with `skipLibCheck`), as they use the types of `@nevware21/ts-async` for the `IPromise` returned by `requestTheme()`, which also add the ES2018 library types to the project.
+
 ## Theming System
 
-Chromacon features a built-in theming system that adapts output formatting based on the current theme configuration. The default ANSI theme provides standard terminal color support, with additional themes planned for future releases.
+Chromacon features a theming system that adapts output formatting based on the current theme. The default ANSI theme (in the core package) provides standard terminal color support, and the other themes are in their own packages, which register their themes when they're loaded:
 
-### Current Theme Support
-
-The current implementation uses the **ANSI Theme** as the default:
-- Standard ANSI escape sequences for colors and styles
-- Automatic color level detection and adaptation
-- Cross-platform compatibility
-
-### Upcoming Theme Features
-
-Future releases will include multiple built-in themes:
-
-- **HTML Theme** - Convert colors and styles to HTML markup
-- **Markdown Theme** - Generate markdown-compatible formatting
-- **Plain Text Theme** - Strip all formatting for plain text output
-- **Custom Themes** - Developer-defined theme implementations
-
-### Theme Architecture
-
-```typescript
-// Future theme API (planned)
-import { setTheme, getTheme, createCustomTheme } from "@nevware21/chromacon";
-
-// Switch to HTML theme (future release)
-setTheme('html');
-console.log(red("Error")); // Output: <span style="color: red;">Error</span>
-
-// Switch to Markdown theme (future release)  
-setTheme('markdown');
-console.log(bold("Important")); // Output: **Important**
-
-// Custom theme creation (future release)
-const customTheme = createCustomTheme({
-    colors: { /* custom color mappings */ },
-    styles: { /* custom style mappings */ }
-});
+```bash
+npm install @nevware21/chromacon-html       # The "html" theme and ansiToHtml()
+npm install @nevware21/chromacon-markdown   # The "markdown" theme, setMarkdownHost() and escapeMarkdown()
+npm install @nevware21/chromacon-palette    # The "low-light" and "color-blind" themes
+npm install @nevware21/chromacon-phosphor   # The "green", "amber" and "white" themes
+npm install @nevware21/chromacon-plain      # The "plain" theme
+npm install @nevware21/chromacon-themes     # All of the themes
 ```
 
-### Current Theme Configuration
+### Themes
 
-The current ANSI theme can be configured using existing color level settings:
+- **ANSI Theme** (`ANSI_THEME`, `"ansi"`, in `@nevware21/chromacon`) - The default, standard ANSI escape sequences with automatic color level detection and adaptation
+- **HTML Theme** (`HTML_THEME`, `"html"`, in `@nevware21/chromacon-html`) - HTML `<span>` elements using classes (e.g. `<span class="nwchroma-fg-1">`), or inline styles with `createHtmlTheme({ inlineStyles: true })`
+- **Markdown Theme** (`MARKDOWN_THEME`, `"markdown"`, in `@nevware21/chromacon-markdown`) - Escaped Markdown for the styles (`**bold**`, `*italic*`, `~~strikethrough~~` and `<ins>underline</ins>`), for example for a GitHub issue, comment or job summary, with the colors as `<span style="color:...">` for the hosts that allow them (detected from the CI service or set with `setMarkdownHost()`)
+- **Plain Theme** (`PLAIN_THEME`, `"plain"`, in `@nevware21/chromacon-plain`) - Plain text without any formatting, which also removes any ANSI escape codes already in the text
+- **Low-Light and Color Blind Themes** (`LOW_LIGHT_THEME`, `"low-light"`, `COLOR_BLIND_THEME`, `"color-blind"`, in `@nevware21/chromacon-palette`) - ANSI escape sequences with their own palette for the 16 colors: darker, less saturated colors for reading in a dark room, or colors based on the Okabe-Ito palette that stay distinct with protanopia, deuteranopia and tritanopia. The 256 colors and true colors (including the colors already in the text, e.g. the output of another program) are mapped to the palette too, and the palettes can also be used for HTML
+- **Green, Amber and White Themes** (`GREEN_THEME`, `"green"`, `AMBER_THEME`, `"amber"`, `WHITE_THEME`, `"white"`, in `@nevware21/chromacon-phosphor`) - ANSI escape sequences showing every color as a shade of a green, amber or white phosphor, like a monochrome monitor, which can also be converted to HTML
+
+![The 16 colors with the ANSI, green, amber and white themes](https://nevware21.github.io/chromacon/images/themes/palette.png)
+
+See [Themes and HTML Output](https://nevware21.github.io/chromacon/Themes.html) for the details and screenshots of each theme.
+
+### Selecting a Theme
+
+```typescript
+import { setTheme, registerTheme, red, blue } from "@nevware21/chromacon";
+import { createHtmlTheme, HTML_THEME } from "@nevware21/chromacon-html";   // Registers the "html" theme
+
+// Select by name or by theme object
+setTheme("html");                     // or setTheme(HTML_THEME)
+console.log(red("Error"));            // Output: <span class="nwchroma-fg-1">Error</span>
+
+// The text is escaped and nesting works as expected
+console.log(red("a < " + blue("b"))); // Output: <span class="nwchroma-fg-1">a &lt; <span class="nwchroma-fg-4">b</span></span>
+
+// Register a named theme
+registerTheme("html-inline", createHtmlTheme({ inlineStyles: true }));
+setTheme("html-inline");
+console.log(red("Error"));            // Output: <span style="color:#cd0000">Error</span>
+
+// Restore the default ANSI theme
+setTheme();
+```
+
+Changing to a different theme uses the color level and detector of the new theme (unless they were set with `setColorLevel()` or `setColorDetector()`, which are kept, although a theme with its own color level, e.g. the HTML theme, only uses a kept detector after `setColorLevel(ColorLevel.AutoDetect)` is called while it's the active theme), and a theme that is not available (e.g. its package isn't loaded) uses the default ANSI theme, so `setTheme()` returns `false`.
+
+The theme, color level and detector belong to the copy of chromacon, so a library that uses the same copy as the app (e.g. when npm installs a single copy) also formats its colored output (e.g. its error messages) with the app's theme, while a library with its own copy keeps its own theme (unless the theme is requested with the [request bundle](#requesting-a-theme), which changes the theme of every copy).
+
+### Requesting a Theme
+
+To use a theme that is loaded on demand (or by a script that may load after the app), `requestTheme()` uses the theme as soon as it's registered, using the default ANSI theme until then:
+
+```typescript
+import { requestTheme, red } from "@nevware21/chromacon";
+
+await requestTheme("green", () => import("@nevware21/chromacon-phosphor"), null, 5000);
+console.log(red("Error"));            // A shade of green
+```
+
+A script can also request a theme before (or without) the core being loaded with the small request bundle (`bundle/es5/umd/chromacon-request.min.js`, as `nevware21["chromacon-request"].requestTheme()`), the request is completed once both the theme and the core are loaded. See [Requesting a Theme](https://nevware21.github.io/chromacon/Themes.html#requesting-a-theme) for the callbacks, the timeout, the load order and the [request bundle](https://nevware21.github.io/chromacon/Themes.html#requesting-a-theme-before-chromacon-is-loaded).
+
+### Converting ANSI Output to HTML
+
+Existing ANSI output (from chromacon or any other tool) can be converted to HTML, or parsed into styled runs to render it in your own format:
+
+```typescript
+import { parseAnsiStyles } from "@nevware21/chromacon";
+import { ansiToHtml } from "@nevware21/chromacon-html";
+
+ansiToHtml("\x1b[1;31mFAIL\x1b[0m done");
+// Output: <span class="nwchroma-bold nwchroma-fg-1">FAIL</span> done
+
+parseAnsiStyles("\x1b[1;31mFAIL\x1b[22m still red");
+// Output: [{ text: "FAIL", style: { fg: { type: "basic", index: 1 }, bold: true } },
+//          { text: " still red", style: { fg: { type: "basic", index: 1 } } }]
+```
+
+Custom themes can be created by implementing the `ITheme` interface and passing it to `setTheme` or `registerTheme`, see [Custom Themes](https://nevware21.github.io/chromacon/Themes.html#custom-themes).
+
+### Theme Configuration
+
+The active theme can be configured using the existing color level settings:
 
 ```typescript
 import { setColorLevel, ColorLevel } from "@nevware21/chromacon";
 
-// Configure ANSI theme behavior
 setColorLevel(ColorLevel.Rgb);      // Enable full color support
 setColorLevel(ColorLevel.None);     // Disable color formatting
+```
+
+`ColorLevel` (like `CSIColors` and the other `Csi*` enums) is a TypeScript `const enum`, which TypeScript replaces with its values, so it doesn't exist at runtime. In JavaScript, or in TypeScript with `isolatedModules` (e.g. with esbuild, Vite or swc), use the values: `AutoDetect` is -1, `None` 0, `Basic` 1, `Ansi256` 2 and `Rgb` 3.
+
+```javascript
+const { setColorLevel } = require("@nevware21/chromacon");
+
+setColorLevel(1);   // ColorLevel.Basic
 ```
 
 ## Environment Support
@@ -247,7 +320,7 @@ setColorLevel(ColorLevel.None);     // Disable color formatting
 ## Performance
 
 Chromacon is designed for minimal overhead:
-- Minimal runtime dependencies (@nevware21/ts-utils for cross-platform compatibility and minification improvements)
+- Minimal runtime dependencies (@nevware21/ts-utils for cross-platform compatibility and minification improvements, and @nevware21/ts-async for the promise returned by `requestTheme()`)
 - Tree-shakable exports
 - Lazy initialization
 - Efficient string concatenation
@@ -307,13 +380,16 @@ console.log(bold("Bold text in worker console"));
 
 When using Chromacon in Node.js applications that also run in browsers:
 ```typescript
-import { setColorDetector, red } from "@nevware21/chromacon";
+import { setColorDetector, setColorLevel, ColorLevel, red } from "@nevware21/chromacon";
 
 // Custom detection for hybrid environments
 setColorDetector(() => {
     // Custom logic for your environment
-    return typeof window !== 'undefined' && console.log.toString().indexOf('native') > -1;
+    return typeof window !== "undefined" ? ColorLevel.Rgb : ColorLevel.Basic;
 });
+
+// Detect the color level again, with the new detector
+setColorLevel();
 ```
 
 ### Fallback Behavior
@@ -324,7 +400,7 @@ When ANSI support is not available, Chromacon automatically returns plain text w
 import { isColorSupported, red, green, bold } from "@nevware21/chromacon";
 
 function formatMessage(text: string, level: 'error' | 'success') {
-    const formattedText = level === 'error' ? red(bold(text)) : green(bold(text));
+    let formattedText = level === 'error' ? red(bold(text)) : green(bold(text));
     
     if (!isColorSupported()) {
         // Colors not supported - so add additional text indicators as fallback
@@ -346,6 +422,8 @@ console.log(formatMessage("Operation failed", "error"));
 When viewed in browser developer tools, Chromacon output provides rich visual feedback:
 
 ```typescript
+import { red, green, blue, bold } from "@nevware21/chromacon";
+
 // This will render with actual colors in browser console
 console.log(red("🔴 Error: Network timeout"));
 console.log(green("🟢 Success: Data loaded"));
@@ -355,7 +433,7 @@ console.log(bold("📢 Important announcement"));
 
 ### Known Limitations
 
-- **Email/Document Export**: ANSI codes don't translate to HTML (use `stripAnsi()` utility)
+- **Email/Document Export**: Use `ansiToHtml()` to convert the ANSI output to HTML (or format it as HTML with the HTML theme), or `stripAnsi()` (or the plain theme) for plain text
 - **Text Copy/Paste**: ANSI codes may appear as raw text when copied from console
 
 ## Contributing

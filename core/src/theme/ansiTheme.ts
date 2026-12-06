@@ -17,7 +17,15 @@ function createAnsiTheme(): ITheme {
 }
 
 /**
- * A predefined theme that uses ANSI formatting regardless of the detected system color support.
- * This theme can be used when you want to ensure ANSI formatting is always applied.
+ * The default theme, which formats the colors and styles with ANSI escape codes at the detected
+ * (or configured) color level, see {@link setColorLevel}.
+ * @since 0.2.0
+ * @example
+ * ```ts
+ * import { setTheme, ANSI_THEME, red } from "@nevware21/chromacon";
+ *
+ * setTheme(ANSI_THEME); // or setTheme("ansi") or setTheme()
+ * red("Error");         // "\x1b[31mError\x1b[39m" (when colors are supported)
+ * ```
  */
 export const ANSI_THEME: ITheme = /*#__PURE__*/ createAnsiTheme();

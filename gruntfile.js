@@ -97,6 +97,65 @@ module.exports = function (grunt) {
         }
     });
 
+    // The theme packages (in the themes folder) are built the same way as the core package
+    [
+        { pkg: "html", folder: "./themes/html" },
+        { pkg: "markdown", folder: "./themes/markdown" },
+        { pkg: "palette", folder: "./themes/palette" },
+        { pkg: "phosphor", folder: "./themes/phosphor" },
+        { pkg: "plain", folder: "./themes/plain" },
+        { pkg: "themes", folder: "./themes/all" }
+    ].forEach(({ pkg, folder }) => {
+        const name = "chromacon-" + pkg;
+        grunt.config.set([ "ts", name ], {
+            tsconfig: [
+                {
+                    name: folder + "/tsconfig.json",
+                    tsconfig: {
+                        compilerOptions: {
+                            target: "es5",
+                            declaration: true,
+                            declarationDir: "./build/types",
+                            removeComments: false,
+                            outDir: "./build/es5"
+                        }
+                    },
+                    outDir: folder + "/build/es5/mod"
+                },
+                {
+                    name: folder + "/tsconfig.json",
+                    tsconfig: {
+                        compilerOptions: {
+                            target: "es6",
+                            outDir: "./build/es6"
+                        }
+                    },
+                    outDir: folder + "/build/es6/mod"
+                }
+            ]
+        });
+        grunt.config.set([ "ts", name + "-test" ], {
+            tsconfig: folder + "/test/tsconfig.test.json",
+            outDir: folder + "/test-esm"
+        });
+        grunt.config.set([ "lint", name + "-fix" ], {
+            options: {
+                tsconfig: folder + "/tsconfig.json",
+                fix: true
+            }
+        });
+        grunt.config.set([ "lint", name + "-test-fix" ], {
+            options: {
+                tsconfig: folder + "/test/tsconfig.test.json",
+                fix: true
+            }
+        });
+
+        grunt.registerTask(name, [ "lint:" + name + "-fix", "lint:" + name + "-test-fix", "ts:" + name, "ts:" + name + "-test" ]);
+        grunt.registerTask(name + "-test", [ "lint:" + name + "-test-fix", "ts:" + name + "-test" ]);
+        grunt.registerTask(name + "-lint", [ "lint:" + name + "-fix", "lint:" + name + "-test-fix" ]);
+    });
+
     // Actually load this plugin's task(s).
     grunt.loadNpmTasks("@nevware21/grunt-ts-plugin");
     grunt.loadNpmTasks("@nevware21/grunt-eslint-ts");
