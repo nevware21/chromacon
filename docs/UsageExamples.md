@@ -12,6 +12,7 @@ This guide provides comprehensive examples of using Chromacon in various scenari
 - [Conditional Formatting](#conditional-formatting)
 - [Color Level Configuration](#color-level-configuration)
 - [Text Processing](#text-processing)
+- [Themes and HTML Output](#themes-and-html-output)
 
 ## Two Ways to Use Chromacon
 
@@ -52,7 +53,7 @@ console.log(`${red}Error:${reset} ${green}Operation completed${reset}`);
 When nesting color functions, Chromacon intelligently restores the previous color state:
 
 ```typescript
-import { red, blue, green } from "@nevware21/chromacon";
+import { red, blue, green, reset } from "@nevware21/chromacon";
 
 // Nested colors with automatic restoration (within function context)
 console.log(red("Red " + blue("blue") + " back to red"));
@@ -96,7 +97,7 @@ console.log(`${red}Error: ${bold}Critical${reset}${red} failure in system${reset
 // Mix both patterns for flexibility
 const filename = blue(bold("config.json"));
 console.log(`${red}Cannot find ${filename} in directory${reset}`);
-// "Cannot find" and "in directory" are red, "config.json" is blue and bold
+// "Cannot find" is red, "config.json" is blue and bold, " in directory" is plain text (not red)
 ```
 
 ## Conditional Formatting
@@ -144,8 +145,38 @@ const ansiCodes = matchAnsi(coloredText);
 console.log(ansiCodes);          // ["\x1b[31m", "\x1b[1m", "\x1b[22m", "\x1b[39m"]
 ```
 
+## Themes and HTML Output
+
+The same code can write HTML, Markdown, plain text, the colors of a low-light or color blind palette, or a monochrome green, amber or white screen by changing the theme, and existing ANSI output can be converted to HTML (including to a green, amber or white screen). The themes are in their own packages (`@nevware21/chromacon-html`, `@nevware21/chromacon-markdown`, `@nevware21/chromacon-palette`, `@nevware21/chromacon-phosphor`, `@nevware21/chromacon-plain`, or `@nevware21/chromacon-themes` for all of them), which register their themes when they're loaded:
+
+```typescript
+import { setTheme, red, bold } from "@nevware21/chromacon";
+import { ansiToHtml } from "@nevware21/chromacon-themes";   // Registers all of the themes ("html", "markdown", "green", ...)
+
+setTheme("html");
+console.log(red("Error"));       // <span class="nwchroma-fg-1">Error</span>
+
+setTheme("green");
+console.log(red("Error"));       // Error as a shade of green, e.g. "\x1b[39;38;2;36;178;36mError\x1b[39m"
+
+setTheme("markdown");
+console.log(bold("my_file*.ts")); // **my_file\*.ts** (the text is escaped, with an invisible marker before and after it)
+
+setTheme("plain");
+console.log(bold(red("Error"))); // Error
+
+setTheme("color-blind");
+console.log(red("Error"));       // Error as a vermillion (orange-red), e.g. "\x1b[39;38;2;248;78;4mError\x1b[39m"
+
+setTheme();                      // Restore the default ANSI theme
+console.log(ansiToHtml(red("Error")));  // <span class="nwchroma-fg-1">Error</span> (when colors are supported)
+```
+
+See [Themes and HTML Output](Themes.md) for all of the themes, the stylesheet for the HTML classes, and screenshots of each theme.
+
 ## See Also
 
 - [Documentation Home](README.md)
+- [Themes and HTML Output](Themes.md)
 - [Main README](https://github.com/nevware21/chromacon/blob/main/README.md)
-- [TypeDoc API Reference](README.md/#api-reference)
+- [TypeDoc API Reference](README.md#api-reference)

@@ -25,7 +25,7 @@ export interface _ISystemTheme {
      * If the level is set as {@link ColorLevel.AutoDetect} this will cause the
      * automatic detection to be re-evaluated on the next access.
      */
-    colorLvl: ColorLevel;
+    l: ColorLevel;
 
     /**
      * Get the formatter for the given color definition
@@ -33,19 +33,25 @@ export interface _ISystemTheme {
      * @param color - the color definition
      * @param reset - the reset color definition
      */
-    formatter(colorLevel: ColorLevel, color: IColorDef, reset: IColorDef): IThemeFormatter;
+    f(colorLevel: ColorLevel, color: IColorDef, reset: IColorDef): IThemeFormatter;
+
+    /**
+     * Formats the text at the `ColorLevel.None` color level, from the theme's {@link ITheme.formatText}.
+     */
+    t?: (value: string) => string;
 
     /**
      * Manually set the color detector function to use for detecting the color level.
-     * If the function is not provided, the default automatic detection will be used.
-     * @param detectFn - The function to use for detecting the color level
+     * If the function is not provided, the theme's own detector (if it has one) or the default automatic detection will be used.
+     * @param detectFn - The function to use for detecting the color level, when not provided the
+     * theme's own detector (if it has one) or the default automatic detection is used again.
      * @example
      * ```ts
-     * import { setColorDetector, ColorLevel } from "@nevware21/chromacon";
+     * import { setColorDetector, isTrueColorSupported, ColorLevel } from "@nevware21/chromacon";
      *
      * setColorDetector(() => {
      *    // Custom detection logic
-     *   return ColorLevel.TrueColor;
+     *   return ColorLevel.Rgb;
      * });
      *
      * // Check if the terminal supports true color
@@ -57,11 +63,11 @@ export interface _ISystemTheme {
      * setColorDetector();
      * ```
      */
-    detector: (detectFn: () => ColorLevel) => void;
+    d: (detectFn?: () => ColorLevel) => void;
 
     /**
      * Listen to changes to the theme
      * @param cb - The callback to invoke when a change occurs
      */
-    listen(cb: (theme: _ISystemTheme) => void): _IListener
+    w(cb: (theme: _ISystemTheme) => void): _IListener
 }
