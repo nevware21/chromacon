@@ -1,6 +1,60 @@
-# Unreleased
+# Unreleased (v0.2.0)
+
+## Enhancements
+
+### Themes
+
+- **Theme System**: `setTheme()`, `getTheme()`, `registerTheme()` and `requestTheme()` (with the `ThemeNotAvailableFn` and `ThemeDoneFn` callbacks) select the theme that formats the colors and styles, by name or by theme object
+  - The registered themes and the pending requests are shared (via the global object) by every copy of chromacon, so the theme packages and scripts can be loaded in any order
+  - The request bundle (`bundle/es5/umd/chromacon-request.min.js`) can request a theme before (or without) the core being loaded, and the core's bundles complete the waiting requests once they have finished loading (so that the callbacks can use them)
+  - A theme's `formatText()` formats the text at `ColorLevel.None`, so the HTML and Markdown themes still escape the text, and the plain theme still removes the escape codes, without the colors and styles
+  - A color level or detector set with `setColorLevel()` or `setColorDetector()` is kept when the theme changes (a theme with its own color level, e.g. the HTML theme, only uses a kept detector after `setColorLevel(ColorLevel.AutoDetect)` is called while it's the active theme), and `setColorDetector()` without a detector removes a custom detector (so the theme's own detector, or the default detection, is used)
+  - `ANSI_THEME`, `ITheme`, `IThemeFormatter`, `IColorDef`, `IBaseColor`, and the helpers for custom themes: `createAnsiFormatter()`, `getAnsiCsi()`, `applySgr()`, `isSgrOff()`, `setToString()` and `createSgrColorMapper()` (`ISgrColorMapper` and `SgrColorReplacerFn`, which remembers the 4096 colors it most recently replaced, and with `own()` a theme's own colors, which it never forgets)
+- **Theme Packages**: each registers its themes when it's loaded, and has the core as a peer dependency
+  - `@nevware21/chromacon-html`: the `html` theme (`HTML_THEME`) and `createHtmlTheme()` (`IHtmlThemeOptions`, `IHtmlStyleOptions`), and `ansiToHtml()` (`IAnsiToHtmlOptions`) and the streaming `createAnsiToHtmlParser()` (`IAnsiToHtmlParser`), which convert ANSI output to HTML and make its OSC 8 links into anchors for the safe schemes and local `file:///` paths (or none with their `links: false` option), and a link longer than 2083 characters keeps only its text
+  - `@nevware21/chromacon-markdown`: the `markdown` theme (`MARKDOWN_THEME`), `createMarkdownTheme()` (`IMarkdownThemeOptions`), `setMarkdownHost()` and `getMarkdownHost()` (`MarkdownHost`), `escapeMarkdown()` and `toMarkdownCell()` (for a table cell)
+  - The HTML and Markdown themes write the whole value when formatted colors and styles are nested, without any memory of their output: the HTML theme recognises its own `<span>` elements, and each Markdown value is wrapped in 2 invisible characters (U+2063 and U+2064) that mark it as the theme's own, and text can only add the theme's own formatting (never any other markup)
+  - Used as strings, the HTML theme's colors and styles are their opening `<span>` (and the off codes, e.g. `reset`, close it), while the Markdown theme's are empty, as the Markdown must be balanced
+  - The HTML and Markdown themes don't convert the escape codes in the text, they're removed (or shown as text with the `escapeCodes: "keep"` option)
+  - `@nevware21/chromacon-palette`: the `low-light` and `color-blind` themes (`LOW_LIGHT_THEME`, `COLOR_BLIND_THEME`), their palettes (`LOW_LIGHT_PALETTE`, `COLOR_BLIND_PALETTE`), `createPaletteTheme()` and `createPaletteColorMap()` (`IPalette`)
+  - `@nevware21/chromacon-phosphor`: the `green`, `amber` and `white` themes (`GREEN_THEME`, `AMBER_THEME`, `WHITE_THEME`), their phosphors (`GREEN_PHOSPHOR`, `AMBER_PHOSPHOR`, `WHITE_PHOSPHOR`), `createPhosphorTheme()` and `createPhosphorColorMap()` (`IPhosphor`)
+  - `@nevware21/chromacon-plain`: the `plain` theme (`PLAIN_THEME`)
+  - `@nevware21/chromacon-themes`: all of the themes
+
+### ANSI Parsing and Colors
+
+- **Style Parsing**: `parseAnsiStyles()` and the streaming `createAnsiStyleParser()` (with `end()` for the rest of the output) return the styled runs of ANSI output (including OSC 8 links), with the `AnsiColor`, `AnsiColorMap`, `IAnsiStyle`, `IAnsiStyledRun` and `IAnsiStyleParser` types, and `getSgrName()` names an SGR code
+  - See [#278: Add a parser that resolves ANSI SGR codes into styled text runs](https://github.com/nevware21/chromacon/issues/278)
+- **Color Helpers**: `ansi256ToRgb()`, `rgbToAnsi256()`, `ansiColorToCss()`, `hexToRgb()`, `DEFAULT_ANSI_PALETTE`, `AnsiPalette`, `IRgb`, and the `CsiBaseColors`, `Csi256BaseColors` and `CsiOffsets` enums
+
+### Packaging
+
+- **Node ES Modules**: Node's `import` uses a module that re-exports the CommonJS build (so `import` and `require` share one copy, with the same theme and color level), bundlers use the ES6 module (the `module` and `import` conditions), without changing the package type
+- **Default Export**: the ES modules also have a default export, a plain object with all of the exports, like the CommonJS module (as the types are CommonJS, TypeScript needs `esModuleInterop` or `allowSyntheticDefaultImports` to import the default)
+- **ASCII Bundles**: the minified bundles only contain ASCII characters (the others are escaped), so they also load on a page without a UTF-8 charset
+
+### Dependencies
+
+- **Updated @nevware21/ts-utils**: Bumped the minimum version from 0.12.6 to 0.20.1
+- **Added @nevware21/ts-async**: Creates the promise returned by `requestTheme()` (with `createPromise`, so the app can select the implementation with `setCreatePromiseImpl`), which is also included in the core's bundles and the request bundle
+
+## Behavior Changes
+
+- **stripAnsi** (and `replaceAnsi`, `matchAnsi` and `parseAnsi`):
+  - A CSI with intermediate bytes, a string (OSC, DCS, SOS, PM or APC) with non-ASCII text, and a sequence interrupted by another escape sequence (or cancelled by CAN or SUB) are removed, e.g. `stripAnsi("\x1b]0;título\x07rest")` is now `"rest"`
+  - An incomplete CSI or a lone ESC at the end is removed, e.g. `"\x1b[31"` is now `""` and `"x\x1b"` is now `"x"`, while a string that is never ended is still kept
+  - `ESC 5` (and the other single character sequences) no longer removes the next character, e.g. `"\x1b5n"` is now `"n"`
+  - Only an OSC is ended by a BEL (like xterm)
+- **escapeAnsi**: also escapes any ESC or 8-bit introducer that is not a part of a complete escape sequence
+- **Nested formatting**: restores the outer style after compound codes (e.g. `0;32`), off codes with leading zeros and 8-bit codes, turns off a nested `dim()` (or `bold()`) before the outer one is restored, as they share the off code (e.g. the " c" of `bold(red("a " + dim("b") + " c"))` is no longer dim), restores the underline after the colon form that turns it off (`4:0`), no longer treats a sequence with a private marker (e.g. `ESC[>4;2m`) as a reset, and no longer writes a redundant code when the nested style is turned off at the end (e.g. `bold("Hello " + dim("World"))`) or repeats the codes when the formatted text is nested again
+- **Values**: every value is formatted as its string, and `null` and `undefined` as an empty string
+- **Color detection**: `NO_COLOR` (when it's not empty) disables the colors, `--no-color` (or `--no-color=true`) and `--color=false` now disable them while `--no-color=false` is ignored, and `--color=<level>` (e.g. `--color=16` or `--color=256`) is no longer replaced by the detected level, the Windows version is also detected in an ES module
 
 ## Breaking Changes
+
+### TypeScript
+
+- **TypeScript 4.5 or later**: the type definitions now need TypeScript 4.5 or later (or 3.6 or later with `skipLibCheck`, like v0.1.4), as they use the `IPromise` type of `@nevware21/ts-async`, whose types use `Awaited` (TypeScript 4.5) and also add the ES2018 library types (`/// <reference lib="es2018" />`) to the project
 
 ### CI / Tooling
 
@@ -55,7 +109,7 @@
   - [#128: Update auto-approve conditions for PRs](https://github.com/nevware21/chromacon/pull/128)
   - [#127: Update GitHub Actions workflow for Rush version sync](https://github.com/nevware21/chromacon/pull/127)
   - [#126: Bump @microsoft/rush from 5.164.0 to 5.165.0](https://github.com/nevware21/chromacon/pull/126)
-- **Full Changelog**: https://github.com/nevware21/chromacon/compare/v0.1.3...v0.1.4
+- **Full Changelog**: https://github.com/nevware21/chromacon/compare/0.1.3...0.1.4
 
 ---
 
@@ -112,7 +166,7 @@
   - [#114: Bump @microsoft/rush from 5.163.0 to 5.164.0](https://github.com/nevware21/chromacon/pull/114)
   - [#109: Bump peter-evans/rebase from 2 to 4](https://github.com/nevware21/chromacon/pull/109)
   - [#105: Bump puppeteer from 24.32.1 to 24.33.0 in the puppeteer group](https://github.com/nevware21/chromacon/pull/105)
-- **Full Changelog**: https://github.com/nevware21/chromacon/compare/v0.1.2...v0.1.3
+- **Full Changelog**: https://github.com/nevware21/chromacon/compare/0.1.2...0.1.3
 
 ---
 
@@ -131,7 +185,7 @@
 
 - **Pull Requests & Issues**:
   - [#98: Add normal style (sets the normal intensity)](https://github.com/nevware21/chromacon/pull/98)
-- **Full Changelog**: https://github.com/nevware21/chromacon/compare/v0.1.1...v0.1.2
+- **Full Changelog**: https://github.com/nevware21/chromacon/compare/0.1.1...0.1.2
 
 ---
 
@@ -151,7 +205,7 @@
 
 ### Links
 
-- **Full Changelog**: https://github.com/nevware21/chromacon/compare/v0.1.0...v0.1.1
+- **Full Changelog**: https://github.com/nevware21/chromacon/compare/0.1.0...0.1.1
 
 ---
 
@@ -239,4 +293,4 @@ This is the first release of **@nevware21/chromacon** - a powerful, TypeScript/J
 
 ---
 
-**Full Changelog**: https://github.com/nevware21/chromacon/commits/v0.1.0
+**Full Changelog**: https://github.com/nevware21/chromacon/commits/0.1.0

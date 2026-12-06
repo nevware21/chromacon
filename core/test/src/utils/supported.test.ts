@@ -386,6 +386,29 @@ describe("detectColorSupport", () => {
             }
         });
 
+        it("should read the Windows version with getBuiltinModule, which also works in an ES module", () => {
+            const originalPlatform = theProcess.platform;
+            const originalRelease = theProcess.osRelease;
+            const originalGetBuiltinModule = theProcess.getBuiltinModule;
+            try {
+                objDefine(theProcess, "platform", { v: "win32" });
+                objDefine(theProcess, "osRelease", { v: undefined });
+                objDefine(theProcess, "getBuiltinModule", { v: (id: string) => id === "os" ? { release: () => "10.0.14931" } : undefined });
+                _resetRuntime();
+
+                assert.equals(_detectColorSupport(), ColorLevel.Rgb);
+
+                objDefine(theProcess, "getBuiltinModule", { v: (id: string) => id === "os" ? { release: () => "10.0.10586" } : undefined });
+                _resetRuntime();
+
+                assert.equals(_detectColorSupport(), ColorLevel.Ansi256);
+            } finally {
+                objDefine(theProcess, "platform", { v: originalPlatform });
+                objDefine(theProcess, "osRelease", { v: originalRelease });
+                objDefine(theProcess, "getBuiltinModule", { v: originalGetBuiltinModule });
+            }
+        });
+
         it("should detect basic color support in CI environment", () => {
             const originalEnv = theProcess.env;
             try {
@@ -776,3 +799,190 @@ describe("detectColorSupport", () => {
     });
 });
 
+
+describe("detectColorSupport arguments and NO_COLOR", () => {
+    var global = getGlobal() as any;
+    var orgProcess: any;
+    var orgNavigator: any;
+    var theProcess: any;
+
+    // Before the process is replaced
+    var isNodeRuntime = isNode();
+
+    function _detect(env: any, argv: string[], winVer?: string): ColorLevel {
+        theProcess = { platform: winVer ? "win32" : "linux", osRelease: () => winVer, env: env, argv: ["node", "app.js"].concat(argv) };
+        _resetRuntime();
+        return _detectColorSupport();
+    }
+
+    beforeEach(() => {
+        orgNavigator = global.navigator;
+        orgProcess = global.process;
+        objDefine(global, "navigator", {
+            g: () => null
+        });
+        objDefine(global, "process", {
+            g: () => theProcess
+        });
+    });
+
+    afterEach(() => {
+        objDefine(global, "navigator", {
+            v: orgNavigator
+        });
+        objDefine(global, "process", {
+            g: () => orgProcess
+        });
+        _resetRuntime();
+    });
+
+    it("should not use colors when NO_COLOR is set (and not empty)", () => {
+        assert.equals(_detect({ NO_COLOR: "1", COLORTERM: "truecolor" }, []), ColorLevel.None);
+        assert.equals(_detect({ NO_COLOR: "", COLORTERM: "truecolor" }, []), ColorLevel.Rgb);
+
+        // FORCE_COLOR and the arguments override NO_COLOR
+        assert.equals(_detect({ NO_COLOR: "1", FORCE_COLOR: "1" }, []), ColorLevel.Basic);
+        assert.equals(_detect({ NO_COLOR: "1", COLORTERM: "truecolor" }, ["--color"]), ColorLevel.Rgb);
+        assert.equals(_detect({ NO_COLOR: "1" }, ["--color"]), ColorLevel.Basic);
+        assert.equals(_detect({ NO_COLOR: "1" }, ["--color=256"]), ColorLevel.Ansi256);
+    });
+
+    it("should not use colors with --no-color, --no-colors, --color=false or --color=0", () => {
+        assert.equals(_detect({ COLORTERM: "truecolor" }, ["--no-color"]), ColorLevel.None);
+        assert.equals(_detect({ COLORTERM: "truecolor" }, ["--no-colors"]), ColorLevel.None);
+        assert.equals(_detect({ COLORTERM: "truecolor" }, ["--color=false"]), ColorLevel.None);
+        assert.equals(_detect({ COLORTERM: "truecolor" }, ["--color=0"]), ColorLevel.None);
+        assert.equals(_detect({ COLORTERM: "truecolor" }, ["--colors=never"]), ColorLevel.None);
+
+        // The arguments after "--" are not chromacon's
+        assert.equals(_detect({ COLORTERM: "truecolor" }, ["--", "--no-color"]), ColorLevel.Rgb);
+    });
+
+    it("should not use colors with --no-color=true, and ignore --no-color=false", () => {
+        ["--no-color=true", "--no-color=1", "--no-color=always", "--no-color=", "--no-color=TRUE", "--no-colors=true", "--no-colors=1"].forEach((arg) => {
+            assert.equals(_detect({ COLORTERM: "truecolor" }, [arg]), ColorLevel.None, arg);
+            assert.equals(_detect({ COLORTERM: "truecolor" }, ["--color=256", arg]), ColorLevel.None, arg + " with --color");
+        });
+
+        ["--no-color=false", "--no-color=0", "--no-color=never", "--no-color=none", "--no-color=False", "--no-colors=false", "--no-colors=0"].forEach((arg) => {
+            assert.equals(_detect({ COLORTERM: "truecolor" }, [arg]), ColorLevel.Rgb, arg);
+            assert.equals(_detect({ TERM: "xterm-256color" }, [arg]), ColorLevel.Ansi256, arg + " with TERM");
+            assert.equals(_detect({ COLORTERM: "truecolor" }, ["--color=256", arg]), ColorLevel.Ansi256, arg + " with --color");
+
+            // It doesn't enable the colors
+            assert.equals(_detect({}, [arg]), ColorLevel.None, arg + " without colors");
+            assert.equals(_detect({ NO_COLOR: "1", COLORTERM: "truecolor" }, [arg]), ColorLevel.None, arg + " with NO_COLOR");
+        });
+    });
+
+    it("should not use the colors of the Windows version with a TeamCity that doesn't support them", () => {
+        const WIN11 = "10.0.22631";
+        ["8.0.1", "9.0.5"].forEach((version) => {
+            assert.equals(_detect({ TEAMCITY_VERSION: version }, [], WIN11), ColorLevel.None, version);
+            assert.equals(_detect({ TEAMCITY_VERSION: version }, [], "10.0.10586"), ColorLevel.None, version + " on Windows 10");
+            assert.equals(_detect({ TEAMCITY_VERSION: version }, []), ColorLevel.None, version + " on Linux");
+
+            // The minimum level of --color
+            assert.equals(_detect({ TEAMCITY_VERSION: version }, ["--color"], WIN11), ColorLevel.Basic, version + " with --color");
+            assert.equals(_detect({ TEAMCITY_VERSION: version }, ["--color"]), ColorLevel.Basic, version + " with --color on Linux");
+            assert.equals(_detect({ TEAMCITY_VERSION: version }, ["--color=256"], WIN11), ColorLevel.Ansi256, version + " with --color=256");
+        });
+
+        ["9.1.0", "2021.1.1"].forEach((version) => {
+            assert.equals(_detect({ TEAMCITY_VERSION: version }, [], WIN11), ColorLevel.Basic, version);
+            assert.equals(_detect({ TEAMCITY_VERSION: version }, ["--color"], WIN11), ColorLevel.Basic, version + " with --color");
+        });
+
+        // Without TeamCity
+        assert.equals(_detect({}, [], WIN11), ColorLevel.Rgb);
+    });
+
+    it("should use the level of --color=<level>, and --color as the minimum level", () => {
+        assert.equals(_detect({ COLORTERM: "truecolor" }, ["--color=256"]), ColorLevel.Ansi256);
+        assert.equals(_detect({ TERM: "dumb" }, ["--color=16m"]), ColorLevel.Rgb);
+        assert.equals(_detect({ CI: "true" }, ["--colors=256"]), ColorLevel.Ansi256);
+        assert.equals(_detect({ TERM: "dumb" }, ["--color"]), ColorLevel.Basic);
+        assert.equals(_detect({}, ["--color=true"]), ColorLevel.Basic);
+        assert.equals(_detect({ COLORTERM: "truecolor" }, ["--color"]), ColorLevel.Rgb);
+        assert.equals(_detect({ TEAMCITY_VERSION: "8.0.1" }, ["--color"]), ColorLevel.Basic);
+    });
+
+    it("should use the basic level of --color=<level>, rather than a higher detected level", () => {
+        ["--color=16", "--color=1", "--color=basic", "--color=ansi", "--color=ansi16", "--color=BASIC", "--colors=16", "--colors=basic"].forEach((arg) => {
+            assert.equals(_detect({ COLORTERM: "truecolor" }, [arg]), ColorLevel.Basic, arg + " with COLORTERM");
+            assert.equals(_detect({ TERM: "xterm-256color" }, [arg]), ColorLevel.Basic, arg + " with TERM");
+            assert.equals(_detect({ CI: "true", GITHUB_ACTIONS: "true" }, [arg]), ColorLevel.Basic, arg + " with CI");
+            assert.equals(_detect({ TERM: "dumb" }, [arg]), ColorLevel.Basic, arg + " with a dumb terminal");
+            assert.equals(_detect({ NO_COLOR: "1" }, [arg]), ColorLevel.Basic, arg + " with NO_COLOR");
+            assert.equals(_detect({}, [arg]), ColorLevel.Basic, arg);
+
+            // Still overridden by FORCE_COLOR and --no-color
+            assert.equals(_detect({ FORCE_COLOR: "3" }, [arg]), ColorLevel.Rgb, arg + " with FORCE_COLOR");
+            assert.equals(_detect({ COLORTERM: "truecolor" }, [arg, "--no-color"]), ColorLevel.None, arg + " with --no-color");
+        });
+    });
+
+    it("should use a --color value that is not a level as the minimum level", () => {
+        ["--color", "--color=true", "--color=always", "--color=", "--color=unknown", "--colors", "--colors=true"].forEach((arg) => {
+            assert.equals(_detect({ COLORTERM: "truecolor" }, [arg]), ColorLevel.Rgb, arg + " with COLORTERM");
+            assert.equals(_detect({ TERM: "xterm-256color" }, [arg]), ColorLevel.Ansi256, arg + " with TERM");
+            assert.equals(_detect({ TERM: "dumb" }, [arg]), ColorLevel.Basic, arg + " with a dumb terminal");
+            assert.equals(_detect({ NO_COLOR: "1" }, [arg]), ColorLevel.Basic, arg + " with NO_COLOR");
+            assert.equals(_detect({}, [arg]), ColorLevel.Basic, arg);
+        });
+    });
+
+    it("should use the basic level when FORCE_COLOR only turns the colors on", () => {
+        ["", "true", "always", "unknown", "1", "16", "basic"].forEach((value) => {
+            assert.equals(_detect({ FORCE_COLOR: value, COLORTERM: "truecolor" }, []), ColorLevel.Basic, "FORCE_COLOR=" + value);
+        });
+    });
+
+    it("should read the Windows version with the require() of the main module, without getBuiltinModule", () => {
+        theProcess = {
+            platform: "win32",
+            env: {},
+            argv: [],
+            mainModule: { require: (id: string) => id === "os" ? { release: () => "10.0.14931" } : undefined }
+        };
+        _resetRuntime();
+        assert.equals(_detectColorSupport(), ColorLevel.Rgb);
+    });
+
+    it("should read the Windows version with the CommonJS module, without getBuiltinModule or the main module's require()", () => {
+        // Like an app that is an ES module with Node 18 (or Node 20 before 20.16), which has neither of them
+        let procs: any[] = [
+            { platform: "win32", env: {}, argv: [] },
+            { platform: "win32", env: {}, argv: [], mainModule: null },
+            { platform: "win32", env: {}, argv: [], mainModule: {} }
+        ];
+
+        if (isNodeRuntime) {
+            // eslint-disable-next-line @typescript-eslint/no-var-requires
+            let os = require("os");
+            let orgRelease = os.release;
+            try {
+                procs.forEach((proc) => {
+                    theProcess = proc;
+
+                    os.release = () => "10.0.14931";
+                    _resetRuntime();
+                    assert.equals(_detectColorSupport(), ColorLevel.Rgb);
+
+                    os.release = () => "10.0.10586";
+                    _resetRuntime();
+                    assert.equals(_detectColorSupport(), ColorLevel.Ansi256);
+                });
+            } finally {
+                os.release = orgRelease;
+            }
+        } else {
+            // Without a CommonJS module that can load "os" (e.g. a browser) the version is not known
+            procs.forEach((proc) => {
+                theProcess = proc;
+                _resetRuntime();
+                assert.equals(_detectColorSupport(), ColorLevel.None);
+            });
+        }
+    });
+});

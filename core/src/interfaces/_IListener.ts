@@ -13,10 +13,10 @@ export interface _IListener {
     /**
      * Invoke the callback with the current theme
      */
-    ntfy: (theme: any) => void;
+    n: (theme: any) => void;
 
     /**
      * Removes the listener
      */
-    rm(): void;
+    r(): void;
 }

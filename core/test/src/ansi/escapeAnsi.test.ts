@@ -8,6 +8,7 @@
 
 import { assert, expect } from "@nevware21/tripwire";
 import { escapeAnsi } from "../../../src/ansi/escapeAnsi";
+import { stripAnsi } from "../../../src/ansi/stripAnsi";
 
 describe("escapeAnsi", () => {
 
@@ -335,5 +336,21 @@ describe("escapeAnsi", () => {
             const expected = "Hello\\x1bXdarkness\\x9c my old friend";
             assert.equal(escapeAnsi(input), expected);
         });
+    });
+});
+
+describe("escapeAnsi introducers", () => {
+    it("should escape the start of a sequence that is not ended or has an invalid character", () => {
+        assert.equal(escapeAnsi("x\x1b]0;t\nmore"), "x\\x1b]0;t\nmore");
+        assert.equal(escapeAnsi("x\x1b[31\x7fmX"), "x\\x1b[31\x7fmX");
+        assert.equal(escapeAnsi("a\x9db"), "a\\x9db");
+        assert.equal(escapeAnsi("a\x1b\nb"), "a\\x1b\nb");
+
+        // A sequence that stripAnsi leaves (after removing the control from within it) is escaped
+        assert.equal(escapeAnsi(stripAnsi("\x1b[\x9c31mX")), "\\x1b[31mX");
+        assert.equal(escapeAnsi("plain"), "plain");
+        assert.equal(escapeAnsi(""), "");
+        assert.equal(escapeAnsi(null as any), null);
+        assert.equal(escapeAnsi(undefined as any), undefined);
     });
 });

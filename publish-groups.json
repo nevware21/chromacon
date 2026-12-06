@@ -6,7 +6,13 @@
     "default": "chromacon",
     "groups": {
         "chromacon": [
-            "./core"
+            "./core",
+            "./themes/html",
+            "./themes/markdown",
+            "./themes/palette",
+            "./themes/phosphor",
+            "./themes/plain",
+            "./themes/all"
         ]
     }
 }
