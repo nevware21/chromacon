@@ -2,45 +2,362 @@
     {
         "name": "es5-full",
         "path": "core/dist/es5/mod/chromacon.js",
-        "limit": "11 kb",
+        "limit": "22.25 kb",
         "brotli": false,
-        "ignore": [ "process", "os" ]
+        "ignore": [
+            "process",
+            "os",
+            "@nevware21/ts-utils",
+            "@nevware21/ts-async"
+        ]
     },
     {
         "name": "es6-full",
         "path": "core/dist/es6/mod/chromacon.js",
-        "limit": "10.5 kb",
+        "limit": "21.85 kb",
         "brotli": false,
-        "ignore": [ "process", "os" ]
+        "ignore": [
+            "process",
+            "os",
+            "@nevware21/ts-utils",
+            "@nevware21/ts-async"
+        ]
     },
     {
         "name": "es5-zip",
         "path": "core/dist/es5/mod/chromacon.js",
-        "limit": "5 Kb",
+        "limit": "9.5 kb",
         "gzip": true,
-        "ignore": [ "process", "os" ]
+        "ignore": [
+            "process",
+            "os",
+            "@nevware21/ts-utils",
+            "@nevware21/ts-async"
+        ]
     },
     {
         "name": "es6-zip",
         "path": "core/dist/es6/mod/chromacon.js",
-        "limit": "5 Kb",
+        "limit": "9.4 kb",
         "gzip": true,
-        "ignore": [ "process", "os" ]
+        "ignore": [
+            "process",
+            "os",
+            "@nevware21/ts-utils",
+            "@nevware21/ts-async"
+        ]
     },
     {
         "name": "es5-strip",
         "path": "core/dist/es5/mod/chromacon.js",
-        "limit": "1 kb",
+        "limit": "1.05 kb",
         "import": "{ stripAnsi }",
         "brotli": false,
-        "ignore": [ "process", "os" ]
+        "ignore": [
+            "process",
+            "os",
+            "@nevware21/ts-utils",
+            "@nevware21/ts-async"
+        ]
     },
     {
         "name": "es5-support",
         "path": "core/dist/es5/mod/chromacon.js",
-        "limit": "8.5 kb",
+        "limit": "7.55 kb",
         "import": "{ isColorSupported }",
         "brotli": false,
-        "ignore": [ "process", "os" ]
+        "ignore": [
+            "process",
+            "os",
+            "@nevware21/ts-utils",
+            "@nevware21/ts-async"
+        ]
+    },
+    {
+        "name": "es5-parse",
+        "path": "core/dist/es5/mod/chromacon.js",
+        "limit": "3.5 kb",
+        "import": "{ parseAnsiStyles }",
+        "brotli": false,
+        "ignore": [
+            "process",
+            "os",
+            "@nevware21/ts-utils",
+            "@nevware21/ts-async"
+        ]
+    },
+    {
+        "name": "es5-theme",
+        "path": "core/dist/es5/mod/chromacon.js",
+        "limit": "8 kb",
+        "import": "{ setTheme }",
+        "brotli": false,
+        "ignore": [
+            "process",
+            "os",
+            "@nevware21/ts-utils",
+            "@nevware21/ts-async"
+        ]
+    },
+    {
+        "name": "es5-request",
+        "path": "core/dist/es5/mod/chromacon.js",
+        "limit": "9.2 kb",
+        "import": "{ requestTheme }",
+        "brotli": false,
+        "ignore": [
+            "process",
+            "os",
+            "@nevware21/ts-utils",
+            "@nevware21/ts-async"
+        ]
+    },
+    {
+        "name": "deps-es5-theme",
+        "path": "core/dist/es5/mod/chromacon.js",
+        "limit": "11.35 kb",
+        "import": "{ setTheme }",
+        "brotli": false,
+        "ignore": [
+            "process",
+            "os"
+        ]
+    },
+    {
+        "name": "deps-es5-request",
+        "path": "core/dist/es5/mod/chromacon.js",
+        "limit": "21.55 kb",
+        "import": "{ requestTheme }",
+        "brotli": false,
+        "ignore": [
+            "process",
+            "os"
+        ]
+    },
+    {
+        "name": "html-full",
+        "path": "themes/html/dist/es5/mod/chromacon-html.js",
+        "limit": "6.15 kb",
+        "brotli": false,
+        "ignore": [
+            "process",
+            "os",
+            "@nevware21/ts-utils",
+            "@nevware21/ts-async",
+            "@nevware21/chromacon"
+        ]
+    },
+    {
+        "name": "html-zip",
+        "path": "themes/html/dist/es5/mod/chromacon-html.js",
+        "limit": "2.95 kb",
+        "gzip": true,
+        "ignore": [
+            "process",
+            "os",
+            "@nevware21/ts-utils",
+            "@nevware21/ts-async",
+            "@nevware21/chromacon"
+        ]
+    },
+    {
+        "name": "markdown-full",
+        "path": "themes/markdown/dist/es5/mod/chromacon-markdown.js",
+        "limit": "11.9 kb",
+        "brotli": false,
+        "ignore": [
+            "process",
+            "os",
+            "@nevware21/ts-utils",
+            "@nevware21/ts-async",
+            "@nevware21/chromacon"
+        ]
+    },
+    {
+        "name": "markdown-zip",
+        "path": "themes/markdown/dist/es5/mod/chromacon-markdown.js",
+        "limit": "5.75 kb",
+        "gzip": true,
+        "ignore": [
+            "process",
+            "os",
+            "@nevware21/ts-utils",
+            "@nevware21/ts-async",
+            "@nevware21/chromacon"
+        ]
+    },
+    {
+        "name": "phosphor-full",
+        "path": "themes/phosphor/dist/es5/mod/chromacon-phosphor.js",
+        "limit": "6.4 kb",
+        "brotli": false,
+        "ignore": [
+            "process",
+            "os",
+            "@nevware21/ts-utils",
+            "@nevware21/ts-async",
+            "@nevware21/chromacon"
+        ]
+    },
+    {
+        "name": "phosphor-zip",
+        "path": "themes/phosphor/dist/es5/mod/chromacon-phosphor.js",
+        "limit": "3.15 kb",
+        "gzip": true,
+        "ignore": [
+            "process",
+            "os",
+            "@nevware21/ts-utils",
+            "@nevware21/ts-async",
+            "@nevware21/chromacon"
+        ]
+    },
+    {
+        "name": "palette-full",
+        "path": "themes/palette/dist/es5/mod/chromacon-palette.js",
+        "limit": "8.35 kb",
+        "brotli": false,
+        "ignore": [
+            "process",
+            "os",
+            "@nevware21/ts-utils",
+            "@nevware21/ts-async",
+            "@nevware21/chromacon"
+        ]
+    },
+    {
+        "name": "palette-zip",
+        "path": "themes/palette/dist/es5/mod/chromacon-palette.js",
+        "limit": "4.3 kb",
+        "gzip": true,
+        "ignore": [
+            "process",
+            "os",
+            "@nevware21/ts-utils",
+            "@nevware21/ts-async",
+            "@nevware21/chromacon"
+        ]
+    },
+    {
+        "name": "plain-full",
+        "path": "themes/plain/dist/es5/mod/chromacon-plain.js",
+        "limit": "1025 B",
+        "brotli": false,
+        "ignore": [
+            "process",
+            "os",
+            "@nevware21/ts-utils",
+            "@nevware21/ts-async",
+            "@nevware21/chromacon"
+        ]
+    },
+    {
+        "name": "plain-zip",
+        "path": "themes/plain/dist/es5/mod/chromacon-plain.js",
+        "limit": "600 B",
+        "gzip": true,
+        "ignore": [
+            "process",
+            "os",
+            "@nevware21/ts-utils",
+            "@nevware21/ts-async",
+            "@nevware21/chromacon"
+        ]
+    },
+    {
+        "name": "themes-full",
+        "path": "themes/all/dist/es6/mod/chromacon-themes.mjs",
+        "limit": "33.35 kb",
+        "brotli": false,
+        "ignore": [
+            "process",
+            "os",
+            "@nevware21/ts-utils",
+            "@nevware21/ts-async",
+            "@nevware21/chromacon"
+        ]
+    },
+    {
+        "name": "themes-zip",
+        "path": "themes/all/dist/es6/mod/chromacon-themes.mjs",
+        "limit": "14.5 kb",
+        "gzip": true,
+        "ignore": [
+            "process",
+            "os",
+            "@nevware21/ts-utils",
+            "@nevware21/ts-async",
+            "@nevware21/chromacon"
+        ]
+    },
+    {
+        "name": "deps-es5-zip",
+        "path": "core/dist/es5/mod/chromacon.js",
+        "limit": "14.8 kb",
+        "gzip": true,
+        "ignore": [
+            "process",
+            "os"
+        ]
+    },
+    {
+        "name": "deps-html-zip",
+        "path": "themes/html/dist/es6/mod/chromacon-html.mjs",
+        "limit": "7.35 kb",
+        "gzip": true,
+        "ignore": [
+            "process",
+            "os"
+        ]
+    },
+    {
+        "name": "deps-markdown-zip",
+        "path": "themes/markdown/dist/es6/mod/chromacon-markdown.mjs",
+        "limit": "8.7 kb",
+        "gzip": true,
+        "ignore": [
+            "process",
+            "os"
+        ]
+    },
+    {
+        "name": "deps-phosphor-zip",
+        "path": "themes/phosphor/dist/es6/mod/chromacon-phosphor.mjs",
+        "limit": "7.6 kb",
+        "gzip": true,
+        "ignore": [
+            "process",
+            "os"
+        ]
+    },
+    {
+        "name": "deps-palette-zip",
+        "path": "themes/palette/dist/es6/mod/chromacon-palette.mjs",
+        "limit": "8.8 kb",
+        "gzip": true,
+        "ignore": [
+            "process",
+            "os"
+        ]
+    },
+    {
+        "name": "deps-plain-zip",
+        "path": "themes/plain/dist/es6/mod/chromacon-plain.mjs",
+        "limit": "2.3 kb",
+        "gzip": true,
+        "ignore": [
+            "process",
+            "os"
+        ]
+    },
+    {
+        "name": "deps-themes-zip",
+        "path": "themes/all/dist/es6/mod/chromacon-themes.mjs",
+        "limit": "20 kb",
+        "gzip": true,
+        "ignore": [
+            "process",
+            "os"
+        ]
     }
 ]

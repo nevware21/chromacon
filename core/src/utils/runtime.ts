@@ -11,6 +11,10 @@ import { ColorLevel } from "../enums/ColorLevel";
 import { _debugLog } from "./debug";
 import { _lazyGetValue } from "../internal/lazyGetValue";
 
+interface IModuleLoader {
+    require?(id: string): any;
+}
+
 interface IRuntimeProc {
     env?: NodeJS.ProcessEnv;
     stdout?: NodeJS.WriteStream;
@@ -18,6 +22,8 @@ interface IRuntimeProc {
     // NodeJS specific
     argv?: string[];
     platform?: string;
+    getBuiltinModule?(id: string): any;
+    mainModule?: IModuleLoader | null;
 
     // Deno specific
     args?: string[];
@@ -46,11 +52,34 @@ export function _resetRuntime(): void {
     runtimeArgs = _lazyGetValue(getRuntimeArgv, []);
 }
 
+/**
+ * Returns the CommonJS module that includes this code (e.g. Node's build of the package), if there is one. The module
+ * is returned so that its require() is not called directly, as a bundler (e.g. webpack, for a browser) would then
+ * need to include what it loads.
+ */
+function _getCjsModule(): IModuleLoader | null {
+    return typeof module !== "undefined" ? module as any : null;
+}
+
 export function getNodeOsVer(): string | undefined {
     let result:string | undefined;
+    let proc = runtimeProc.v;
+    let os: any;
 
-    // eslint-disable-next-line @typescript-eslint/no-var-requires
-    let os = require("os");
+    // getBuiltinModule() (Node 20.16 and 22.3 or later) also works in an ES module, where there is no require()
+    if (proc.getBuiltinModule) {
+        os = proc.getBuiltinModule("os");
+    } else {
+        // An earlier version uses the main module, which an app that is an ES module doesn't have, or otherwise the
+        // CommonJS module that includes this code
+        let loader = proc.mainModule;
+        if (!loader || !loader.require) {
+            loader = _getCjsModule();
+        }
+
+        os = loader && loader.require ? loader.require("os") : null;
+    }
+
     if (os && os.release) {
         result = os.release() || "";
     }
@@ -81,7 +110,10 @@ function parseLevel(value: string, defValue: ColorLevel | undefined): ColorLevel
         value = strLower(strTrim(value));
         if (value === "false" || value === "never" || value === "none") {
             result = ColorLevel.None;
-        } else if (value === "true" || value === "basic" || value === "ansi" || value === "ansi16" || value === "always") {
+        } else if (value === "true" || value === "always") {
+            // Turns the colors on, without a level
+            result = defValue;
+        } else if (value === "basic" || value === "ansi" || value === "ansi16") {
             result = ColorLevel.Basic;
         } else if (value === "16m" || value === "truecolor" || value === "full") {
             result = ColorLevel.Rgb;
@@ -104,8 +136,14 @@ function parseLevel(value: string, defValue: ColorLevel | undefined): ColorLevel
     return result;
 }
 
+/**
+ * Returns the level of an argument, or undefined when it's not present.
+ * @param flag - The name of the argument
+ * @param defValue - The level of the argument without a value (e.g. `--color`)
+ * @param onLevel - The level of a value that is not a level (e.g. `--color=true`), defaults to the basic level
+ */
 /*#__NO_SIDE_EFFECTS__*/
-export function parseArgFlag(flag: string, defValue: ColorLevel): ColorLevel | undefined {
+export function parseArgFlag(flag: string, defValue: ColorLevel, onLevel: ColorLevel = ColorLevel.Basic): ColorLevel | undefined {
     let result:ColorLevel | undefined;
     
     for (let lp = 0; lp < runtimeArgs.v.length; lp++) {
@@ -119,7 +157,7 @@ export function parseArgFlag(flag: string, defValue: ColorLevel): ColorLevel | u
                 result = defValue;
                 break;
             } else if (strStartsWith(arg, "--" + flag + "=")) {
-                result = parseLevel(strSubstring(arg, flag.length + 3), ColorLevel.Basic);
+                result = parseLevel(strSubstring(arg, flag.length + 3), onLevel);
                 break;
             }
         }

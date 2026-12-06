@@ -16,6 +16,10 @@ updates:
     schedule:
       interval: "daily"
     open-pull-requests-limit: 5
+    ignore:
+      # TypeScript 7 removed the ES5 target (and the "node" module resolution) that the builds use
+      - dependency-name: "typescript"
+        versions: [">=7.0.0"]
     groups:
       nevware21:
         patterns:
@@ -47,10 +51,16 @@ updates:
           - "*mocha*"
 
   - package-ecosystem: "npm" # See documentation for possible values
-    directory: "/core" # Location of package manifests
+    directories: # Location of package manifests
+      - "/core"
+      - "/themes/*"
     schedule:
       interval: "daily"
     open-pull-requests-limit: 5
+    ignore:
+      # TypeScript 7 removed the ES5 target (and the "node" module resolution) that the builds use
+      - dependency-name: "typescript"
+        versions: [">=7.0.0"]
     groups:
       nevware21:
         patterns:
