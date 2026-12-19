@@ -16,6 +16,7 @@ import { asString } from "@nevware21/ts-utils";
 import { setColorLevel } from "../../../src/utils/supported";
 import { ColorLevel } from "../../../src/enums/ColorLevel";
 import { CsiStyle } from "../../../src/interfaces/types";
+import { parseAnsiStyles } from "../../../src/ansi/parseAnsiStyles";
 
 const colorNames: { [key: number]: string } = {
     [ColorLevel.None]: "None",
@@ -53,6 +54,15 @@ describe("Text Styles", () => {
 
     describe("basic style tests", () => {
         describe("Simple styles", () => {
+            // The level is set, so that the output doesn't depend on the environment (e.g. NO_COLOR or TERM=dumb)
+            beforeEach(() => {
+                setColorLevel(ColorLevel.Basic);
+            });
+
+            afterEach(() => {
+                setColorLevel(ColorLevel.AutoDetect);
+            });
+
             it("Reset style", () => {
                 assert.equals(reset("Hello"), "\x1b[0mHello\x1b[0m", _format(reset("Hello")));
             });
@@ -134,8 +144,8 @@ describe("Text Styles", () => {
                                 // bold(normal(dim())) - as normal ends with \x1b[22m which also ends bold, the explicit setting of normal is ignored for ANSI operations
                                 assert.equals(nested, "\x1b[1mHello " + "\x1b[2mWorld\x1b[22m", _format(nested));
                             } else {
-                                // bold(style(dim())) - bold, style, dim, restore bold, end style, end bold
-                                assert.equals(nested, "\x1b[1m" + start + "Hello " + "\x1b[2mWorld\x1b[1m" + end + "\x1b[22m", _format(nested));
+                                // bold(style(dim())) - bold, style, dim, end style, end bold (nothing follows the dim, so bold is not restored)
+                                assert.equals(nested, "\x1b[1m" + start + "Hello " + "\x1b[2mWorld" + end + "\x1b[22m", _format(nested));
                             }
                         });
 
@@ -377,5 +387,47 @@ describe("Text Styles", () => {
                 }
             });
         }
+    });
+});
+
+describe("Styles that share their off code, and off codes with sub-parameters", () => {
+    beforeEach(() => {
+        setColorLevel(ColorLevel.Basic);
+    });
+
+    afterEach(() => {
+        setColorLevel(ColorLevel.AutoDetect);
+    });
+
+    it("should restore encircled after a nested framed, whose off code (54) also turns off encircled", () => {
+        let value = encircled(framed("b") + " c");
+        assert.equals(value, "\x1b[52m\x1b[51mb\x1b[54m\x1b[52m c\x1b[0m");
+        assert.deepEqual(parseAnsiStyles(value), [
+            { text: "b", style: { framed: true, encircled: true } },
+            { text: " c", style: { encircled: true } }
+        ]);
+
+        // A compound code, and a nested framed at the end
+        assert.equals(encircled("a\x1b[54;31mb"), "\x1b[52ma\x1b[54m\x1b[52m\x1b[31mb\x1b[0m");
+        assert.equals(encircled(framed("b")), "\x1b[52m\x1b[51mb\x1b[0m");
+
+        // Framed is restored after a nested encircled, which ends with a full reset
+        assert.deepEqual(parseAnsiStyles(framed(encircled("b") + " c")), [
+            { text: "b", style: { framed: true, encircled: true } },
+            { text: " c", style: { framed: true } }
+        ]);
+    });
+
+    it("should restore the style after a reset or its off code with sub-parameters", () => {
+        assert.equals(red("a\x1b[0:mb"), "\x1b[31ma\x1b[0:m\x1b[31mb\x1b[39m");
+        assert.equals(bold("a\x1b[22:mb"), "\x1b[1ma\x1b[1mb\x1b[22m");
+        assert.equals(red("a\x1b[1;0:;32mb"), "\x1b[31ma\x1b[1;0:m\x1b[31m\x1b[32mb\x1b[39m");
+        assert.equals(red("\x1b[0:ma"), "\x1b[0:m\x1b[31ma\x1b[39m");
+        assert.equals(red("\x1b[0:ma").replace("0:", "0"), red("\x1b[0ma"));
+
+        // A color in the colon form is not a reset, and its default color code is not an off code before it
+        assert.equals(red("a\x1b[38:5:0mb"), "\x1b[31ma\x1b[38:5:0mb\x1b[39m");
+        assert.equals(red("a\x1b[39;38:5:0mb"), "\x1b[31ma\x1b[39;38:5:0mb\x1b[39m");
+        assert.deepEqual(parseAnsiStyles(red("a\x1b[0:mb")), [{ text: "ab", style: { fg: { type: "basic", index: 1 } } }]);
     });
 });

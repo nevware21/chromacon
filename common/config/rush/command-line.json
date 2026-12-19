@@ -39,7 +39,7 @@
             "description": "Runs docs for all projects",
             "safeForSimultaneousRushProcesses": false,
             "enableParallelism": false,
-            "ignoreMissingScript": false,
+            "ignoreMissingScript": true,
             "allowWarningsInSuccessfulBuild": true
         }  
     ]

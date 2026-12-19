@@ -9,6 +9,8 @@ When preparing a release PR / commit, always follow the established repository p
 2. Update all required version files:
    - `/package.json`
    - `/core/package.json`
+   - `/themes/*/package.json`, the `version` of each theme package, and their `@nevware21/chromacon` (and
+     `@nevware21/chromacon-*`) dependency ranges when the theme packages need the new release
 3. Update `/README.md`:
    - Bump the **Recommended Version Specification** to the new release version.
 4. Update `/CHANGELIST.md`:
