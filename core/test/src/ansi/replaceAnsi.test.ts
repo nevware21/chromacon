@@ -10,6 +10,8 @@ import { assert, expect } from "@nevware21/tripwire";
 import { replaceAnsi } from "../../../src/ansi/stripAnsi";
 import { escapeAnsi } from "../../../src/ansi/escapeAnsi";
 import { gray, green, red } from "../../../src/ansi/colors";
+import { setColorLevel } from "../../../src/utils/supported";
+import { ColorLevel } from "../../../src/enums/ColorLevel";
 
 describe("replaceAnsi", () => {
 
@@ -471,6 +473,15 @@ describe("replaceAnsi", () => {
     });
 
     describe("integration with escapeAnsi and colors", () => {
+        // The level is set, so that the output doesn't depend on the environment (e.g. NO_COLOR or TERM=dumb)
+        beforeEach(() => {
+            setColorLevel(ColorLevel.Basic);
+        });
+
+        afterEach(() => {
+            setColorLevel(ColorLevel.AutoDetect);
+        });
+
         it("should replace ANSI codes with escaped versions wrapped in gray", () => {
             const input = red("Hello") + " " + green("Darkness");
             const output = replaceAnsi(input, (match) => {

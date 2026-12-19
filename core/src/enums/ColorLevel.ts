@@ -6,6 +6,11 @@
  * Licensed under the MIT license.
  */
 
+/**
+ * The color levels, from no colors (`None`, 0) to true color (`Rgb`, 3), or `AutoDetect` (-1) to detect the level.
+ * This is a `const enum`, which TypeScript replaces with its values, so it doesn't exist at runtime: use the
+ * values in JavaScript (or in TypeScript with `isolatedModules`, e.g. with esbuild, Vite or swc).
+ */
 export const enum ColorLevel {
 
     /**
