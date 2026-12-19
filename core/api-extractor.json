@@ -396,6 +396,11 @@
         },
         "ae-missing-release-tag": {
           "logLevel": "none"
+        },
+
+        // The links are validated by typedoc, which resolves the links to the overloaded functions (e.g. requestTheme)
+        "ae-unresolved-link": {
+          "logLevel": "none"
         }
   
         // "ae-extra-release-tag": {

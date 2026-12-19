@@ -8,6 +8,36 @@
       "packageName": "@nevware21/chromacon",
       "projectFolder": "core",
       "shouldPublish": true
+    },
+    {
+      "packageName": "@nevware21/chromacon-html",
+      "projectFolder": "themes/html",
+      "shouldPublish": true
+    },
+    {
+      "packageName": "@nevware21/chromacon-markdown",
+      "projectFolder": "themes/markdown",
+      "shouldPublish": true
+    },
+    {
+      "packageName": "@nevware21/chromacon-palette",
+      "projectFolder": "themes/palette",
+      "shouldPublish": true
+    },
+    {
+      "packageName": "@nevware21/chromacon-phosphor",
+      "projectFolder": "themes/phosphor",
+      "shouldPublish": true
+    },
+    {
+      "packageName": "@nevware21/chromacon-plain",
+      "projectFolder": "themes/plain",
+      "shouldPublish": true
+    },
+    {
+      "packageName": "@nevware21/chromacon-themes",
+      "projectFolder": "themes/all",
+      "shouldPublish": true
     }
   ]
 }

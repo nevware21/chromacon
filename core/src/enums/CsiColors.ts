@@ -6,65 +6,258 @@
  * Licensed under the MIT license.
  */
 
+/**
+ * The offsets of the SGR color codes, used by {@link IBaseColor} to form the code of a basic
+ * color, e.g. `CsiOffsets.Fg + CsiBaseColors.Red` is the SGR code 31.
+ * This is a `const enum`, which TypeScript replaces with its values, so it doesn't exist at runtime: use the
+ * values in JavaScript (or in TypeScript with `isolatedModules`, e.g. with esbuild, Vite or swc).
+ * @since 0.2.0
+ * @example
+ * ```ts
+ * import { CsiOffsets, CsiBaseColors, getSgrName } from "@nevware21/chromacon";
+ *
+ * CsiOffsets.Fg + CsiBaseColors.Red;                // 31
+ * getSgrName(CsiOffsets.Bg + CsiBaseColors.Red);    // "BgRed"
+ * ```
+ */
 export const enum CsiOffsets {
+    /**
+     * No offset.
+     */
     None = 0,
+
+    /**
+     * The foreground (text) colors 30-37 (and the bright colors 90-97).
+     */
     Fg = 30,
+
+    /**
+     * The background colors 40-47 (and the bright colors 100-107).
+     */
     Bg = 40,
+
+    /**
+     * The difference between the codes of a normal and a bright color (e.g. 31 and 91).
+     */
     BrightDelta = 60
     // FgBright = 90,
     // BgBright = 100
 }
 
+/**
+ * The basic colors, as the value added to {@link CsiOffsets.Fg} or {@link CsiOffsets.Bg} to form
+ * the SGR color code, 0-7 for the normal colors and 60-67 for the bright colors (with
+ * {@link CsiOffsets.BrightDelta}), e.g. `CsiBaseColors.BrightRed + CsiOffsets.Fg` is 91.
+ * This is a `const enum`, which TypeScript replaces with its values, so it doesn't exist at runtime: use the
+ * values in JavaScript (or in TypeScript with `isolatedModules`, e.g. with esbuild, Vite or swc).
+ * @since 0.2.0
+ * @example
+ * ```ts
+ * import { CsiBaseColors, CsiOffsets, getSgrName } from "@nevware21/chromacon";
+ *
+ * CsiBaseColors.BrightRed + CsiOffsets.Fg;              // 91
+ * getSgrName(CsiOffsets.Fg + CsiBaseColors.BrightRed);  // "FgBrightRed"
+ * ```
+ */
 export const enum CsiBaseColors {
+    /**
+     * Black, SGR 30 (text) or 40 (background).
+     */
     Black = 0,
+
+    /**
+     * Red, SGR 31 (text) or 41 (background).
+     */
     Red = 1,
+
+    /**
+     * Green, SGR 32 (text) or 42 (background).
+     */
     Green = 2,
+
+    /**
+     * Yellow, SGR 33 (text) or 43 (background).
+     */
     Yellow = 3,
+
+    /**
+     * Blue, SGR 34 (text) or 44 (background).
+     */
     Blue = 4,
+
+    /**
+     * Magenta, SGR 35 (text) or 45 (background).
+     */
     Magenta = 5,
+
+    /**
+     * Cyan, SGR 36 (text) or 46 (background).
+     */
     Cyan = 6,
+
+    /**
+     * White, SGR 37 (text) or 47 (background).
+     */
     White = 7,
 
+    /**
+     * Grey (bright black), SGR 90 (text) or 100 (background).
+     */
     // eslint-disable-next-line @typescript-eslint/no-duplicate-enum-values
     Grey = CsiOffsets.BrightDelta + CsiBaseColors.Black,
 
+    /**
+     * Gray (bright black), SGR 90 (text) or 100 (background).
+     */
     // eslint-disable-next-line @typescript-eslint/no-duplicate-enum-values
     Gray = CsiOffsets.BrightDelta + CsiBaseColors.Black,
 
+    /**
+     * Bright red, SGR 91 (text) or 101 (background).
+     */
     BrightRed = CsiOffsets.BrightDelta + CsiBaseColors.Red,
+
+    /**
+     * Bright green, SGR 92 (text) or 102 (background).
+     */
     BrightGreen = CsiOffsets.BrightDelta + CsiBaseColors.Green,
+
+    /**
+     * Bright yellow, SGR 93 (text) or 103 (background).
+     */
     BrightYellow = CsiOffsets.BrightDelta + CsiBaseColors.Yellow,
+
+    /**
+     * Bright blue, SGR 94 (text) or 104 (background).
+     */
     BrightBlue = CsiOffsets.BrightDelta + CsiBaseColors.Blue,
+
+    /**
+     * Bright magenta, SGR 95 (text) or 105 (background).
+     */
     BrightMagenta = CsiOffsets.BrightDelta + CsiBaseColors.Magenta,
+
+    /**
+     * Bright cyan, SGR 96 (text) or 106 (background).
+     */
     BrightCyan = CsiOffsets.BrightDelta + CsiBaseColors.Cyan,
+
+    /**
+     * Bright white, SGR 97 (text) or 107 (background).
+     */
     BrightWhite = CsiOffsets.BrightDelta + CsiBaseColors.White
 }
 
+/**
+ * The 16 basic colors as the indexes (0-15) of the 256 color palette, as used by the extended
+ * color codes (`38;5;n` and `48;5;n`).
+ * This is a `const enum`, which TypeScript replaces with its values, so it doesn't exist at runtime: use the
+ * values in JavaScript (or in TypeScript with `isolatedModules`, e.g. with esbuild, Vite or swc).
+ * @since 0.2.0
+ * @example
+ * ```ts
+ * import { ansi256ToRgb, Csi256BaseColors } from "@nevware21/chromacon";
+ *
+ * ansi256ToRgb(Csi256BaseColors.BrightRed);
+ * //=> { r: 255, g: 0, b: 0 }
+ * ```
+ */
 export const enum Csi256BaseColors {
+    /**
+     * Black, the same as SGR 30 (text) or 40 (background).
+     */
     Black = 0,
+
+    /**
+     * Red, the same as SGR 31 (text) or 41 (background).
+     */
     Red = 1,
+
+    /**
+     * Green, the same as SGR 32 (text) or 42 (background).
+     */
     Green = 2,
+
+    /**
+     * Yellow, the same as SGR 33 (text) or 43 (background).
+     */
     Yellow = 3,
+
+    /**
+     * Blue, the same as SGR 34 (text) or 44 (background).
+     */
     Blue = 4,
+
+    /**
+     * Magenta, the same as SGR 35 (text) or 45 (background).
+     */
     Magenta = 5,
+
+    /**
+     * Cyan, the same as SGR 36 (text) or 46 (background).
+     */
     Cyan = 6,
+
+    /**
+     * White, the same as SGR 37 (text) or 47 (background).
+     */
     White = 7,
 
+    /**
+     * Grey (bright black), the same as SGR 90 (text) or 100 (background).
+     */
     // eslint-disable-next-line @typescript-eslint/no-duplicate-enum-values
     Grey = 8,
 
+    /**
+     * Gray (bright black), the same as SGR 90 (text) or 100 (background).
+     */
     // eslint-disable-next-line @typescript-eslint/no-duplicate-enum-values
     Gray = 8,
 
+    /**
+     * Bright red, the same as SGR 91 (text) or 101 (background).
+     */
     BrightRed = 9,
+
+    /**
+     * Bright green, the same as SGR 92 (text) or 102 (background).
+     */
     BrightGreen = 10,
+
+    /**
+     * Bright yellow, the same as SGR 93 (text) or 103 (background).
+     */
     BrightYellow = 11,
+
+    /**
+     * Bright blue, the same as SGR 94 (text) or 104 (background).
+     */
     BrightBlue = 12,
+
+    /**
+     * Bright magenta, the same as SGR 95 (text) or 105 (background).
+     */
     BrightMagenta = 13,
+
+    /**
+     * Bright cyan, the same as SGR 96 (text) or 106 (background).
+     */
     BrightCyan = 14,
+
+    /**
+     * Bright white, the same as SGR 97 (text) or 107 (background).
+     */
     BrightWhite = 15
 }
 
+/**
+ * The SGR (Select Graphic Rendition) codes of the colors and styles, use {@link getSgrName} to
+ * get the name of a code at runtime.
+ * This is a `const enum`, which TypeScript replaces with its values, so it doesn't exist at runtime: use the
+ * values in JavaScript (or in TypeScript with `isolatedModules`, e.g. with esbuild, Vite or swc).
+ * @since 0.1.0
+ */
 export const enum CSIColors {
     Reset = 0,              // Reset / Normal all attributes off
 

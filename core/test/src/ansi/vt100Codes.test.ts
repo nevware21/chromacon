@@ -208,10 +208,10 @@ export const vt100Codes = [
     createTest("#6", "Double width, single height letters", "DECDWL"),
     createTest("#8", "Screen alignment display", "DECALN"),
 
-    createTest("5n", "Device status report", "DSR"),
-    createTest("0n", "Response: terminal is OK", "DSR"),
-    createTest("3n", "Response: terminal is not OK", "DSR"),
-    createTest("6n", "Get cursor position", "DSR")
+    createTest("[5n", "Device status report", "DSR"),
+    createTest("[0n", "Response: terminal is OK", "DSR"),
+    createTest("[3n", "Response: terminal is not OK", "DSR"),
+    createTest("[6n", "Get cursor position", "DSR")
 ];
 
 describe("VT100 Ansi compatible Codes", () => {

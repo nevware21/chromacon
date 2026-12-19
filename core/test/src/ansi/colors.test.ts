@@ -124,8 +124,9 @@ describe("Basic Colors", () => {
 
                         it ("should handle nested bold and dim styles", () => {
                             const nested = bold(color("Hello " + dim("Darkness")));
-                            assert.equals(nested, "\x1b[1m" + start + "Hello " + "\x1b[2mDarkness\x1b[1m\x1b[39m\x1b[22m", _format(nested));
-                            //\x1b[1m\x1b[30mHello \x1b[2mDarkness\x1b[1m\x1b[39m\x1b[22m
+                            // Nothing follows the dim, so bold is not restored before the end
+                            assert.equals(nested, "\x1b[1m" + start + "Hello " + "\x1b[2mDarkness\x1b[39m\x1b[22m", _format(nested));
+                            //\x1b[1m\x1b[30mHello \x1b[2mDarkness\x1b[39m\x1b[22m
                             //\x1b[1m\x1b[30mHello Darkness\x1b[22m
 
                             const feEmbedded = _convert(color("Hello " + dim("Darkness")));
@@ -142,7 +143,8 @@ describe("Basic Colors", () => {
                             const feEmbedded = _convert(red("Darkness"));
                             assert.equals(feEmbedded, _convert(foregroundColors.red.start) + "Darkness\x9b39m", _format(feEmbedded));
                             const feNested = color("Hello " + feEmbedded);
-                            assert.equals(feNested, start + "Hello " + _convert(foregroundColors.red.start) + "Darkness\x9b39m" + end, _format(nested));
+                            // The 8-bit codes are nested in the same way as the 7-bit codes
+                            assert.equals(feNested, start + "Hello " + _convert(foregroundColors.red.start) + "Darkness" + end, _format(feNested));
                         });
 
                         it("should handle multiple nested colors", () => {
@@ -153,18 +155,19 @@ describe("Basic Colors", () => {
                             const feEmbedded = _convert(red("Darkness " + green("My Old Friend")));
                             assert.equals(feEmbedded, _convert(foregroundColors.red.start) + "Darkness " + _convert(foregroundColors.green.start) + "My Old Friend\x9b39m", _format(feEmbedded));
                             const feNested = color("Hello " + feEmbedded);
-                            assert.equals(feNested, start + "Hello " + _convert(foregroundColors.red.start) + "Darkness " + _convert(foregroundColors.green.start) + "My Old Friend\x9b39m" + end, _format(feNested));
+                            assert.equals(feNested, start + "Hello " + _convert(foregroundColors.red.start) + "Darkness " + _convert(foregroundColors.green.start) + "My Old Friend" + end, _format(feNested));
                         });
 
                         it("should handle multiple nested colors with bold and dim", () => {
                             const nested = bold(color("Hello " + red("Darkness " + dim("My Old Friend"))));
-                            assert.equals(nested, "\x1b[1m" + start + "Hello " + foregroundColors.red.start + "Darkness " + "\x1b[2m" + "My Old Friend" + "\x1b[1m\x1b[39m\x1b[22m", _format(nested));
+                            assert.equals(nested, "\x1b[1m" + start + "Hello " + foregroundColors.red.start + "Darkness " + "\x1b[2m" + "My Old Friend" + "\x1b[39m\x1b[22m", _format(nested));
                             //\x1b[1m\x1b[30mHello \x1b[31mDarkness \x1b[2mMy Old Friend\x1b[1m\x1b[39m\x1b[22m
 
                             const feEmbedded = _convert(red("Darkness " + dim("My Old Friend")));
                             assert.equals(feEmbedded, _convert(foregroundColors.red.start) + "Darkness " + "\x9b2mMy Old Friend\x9b22m\x9b39m", _format(feEmbedded));
                             const feNested = bold(color("Hello " + feEmbedded));
-                            assert.equals(feNested, "\x1b[1m" + start + "Hello " + _convert(foregroundColors.red.start) + "Darkness " + "\x9b2mMy Old Friend\x1b[1m\x9b39m" + end + "\x1b[22m", _format(feNested));
+                            // The 8-bit normal intensity is kept as it ends the nested dim
+                            assert.equals(feNested, "\x1b[1m" + start + "Hello " + _convert(foregroundColors.red.start) + "Darkness " + "\x9b2mMy Old Friend\x9b22m" + end + "\x1b[22m", _format(feNested));
                             //\x1b[1m\x1b[30mHello 31mDarkness 2mMy Old Friend\x1b[1m39m\x1b[39m\x1b[22m
                         });
 
@@ -176,14 +179,15 @@ describe("Basic Colors", () => {
                             const feEmbedded = _convert(red("Darkness ") + "My " + green("Old Friend"));
                             assert.equals(feEmbedded, _convert(foregroundColors.red.start) + "Darkness " + _convert(foregroundColors.red.end) + "My " + _convert(foregroundColors.green.start) + "Old Friend\x9b39m", _format(feEmbedded));
                             const feNested = color("Hello " + feEmbedded);
-                            assert.equals(feNested, start + "Hello " + _convert(foregroundColors.red.start) + "Darkness " + _convert(foregroundColors.red.end) + "My " + _convert(foregroundColors.green.start) + "Old Friend" + _convert(foregroundColors.green.end) + end, _format(feNested));
+                            // The 8-bit default color restores the color, like the 7-bit code
+                            assert.equals(feNested, start + "Hello " + _convert(foregroundColors.red.start) + "Darkness " + start + "My " + _convert(foregroundColors.green.start) + "Old Friend" + end, _format(feNested));
                             //\x1b[30mHello 31mDarkness 39mMy 32mOld Friend39m\x1b[39m
                         });
 
                         it ("should handle nested colors with bold and dim styles when they don't overlap", () => {
                             const nested = bold(color("Hello " + red("Darkness ") + "My " + dim("Old ") + "Friend"));
-                            assert.equals(nested, "\x1b[1m" + start + "Hello " + foregroundColors.red.start + "Darkness " + start + "My " + "\x1b[2m" + "Old " + "\x1b[1m" + "Friend\x1b[39m\x1b[22m", _format(nested));
-                            //assert.equals(_format(nested), _format("\x1b[1m" + start + "Hello " + foregroundColors.red.start + "Darkness " + start + "My " + "\x1b[2m" + "Old " + "\x1b[1m" + "Friend\x1b[39m\x1b[22m"));
+                            // The dim ends with \x1b[22m (which also ends bold), so it's kept and bold is restored for "Friend"
+                            assert.equals(nested, "\x1b[1m" + start + "Hello " + foregroundColors.red.start + "Darkness " + start + "My " + "\x1b[2m" + "Old " + "\x1b[22m\x1b[1m" + "Friend\x1b[39m\x1b[22m", _format(nested));
                             //\x1b[1m\x1b[30mHello \x1b[31mDarkness \x1b[30mMy \x1b[2mOld \x1b[1mFriend\x1b[39m\x1b[22m
                         });
 
@@ -342,5 +346,24 @@ describe("Basic Colors", () => {
                 }
             });
         }
+    });
+});
+
+describe("Nested sequences that are not SGR", () => {
+    beforeEach(() => {
+        setColorLevel(ColorLevel.Basic);
+    });
+
+    afterEach(() => {
+        setColorLevel();
+    });
+
+    it("should not treat a sequence with a private marker as a reset of the nested style", () => {
+        // ESC[>4;m (XTMODKEYS) ends with m, but isn't an SGR sequence, so the terminal doesn't reset the colors
+        assert.equal(white("\x1b[31mX\x1b[>4;mY"), "\x1b[37m\x1b[31mX\x1b[>4;mY\x1b[39m");
+        assert.equal(bgGreen("a\x1b[>4;0mb"), "\x1b[42ma\x1b[>4;0mb\x1b[49m");
+
+        // A real reset still restores the style
+        assert.equal(white("\x1b[31mX\x1b[0mY"), "\x1b[37m\x1b[31mX\x1b[0m\x1b[37mY\x1b[39m");
     });
 });

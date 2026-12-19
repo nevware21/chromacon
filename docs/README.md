@@ -18,7 +18,7 @@ Chromacon is a powerful, TypeScript/JavaScript library for adding colors and tex
 - **Text Styling** - Bold, italic, underline, strikethrough, and more
 - **Smart Color Restoration** - Automatic color context restoration when nesting color functions
 - **Output Optimization** - Intelligent removal of redundant ANSI escape sequences for cleaner output
-- **Theming System** - Built-in theme support with multiple themes in upcoming releases
+- **Theming System** - The ANSI theme, plus the HTML, Markdown, plain text, low-light, color blind, green screen, amber screen and white screen themes in their own packages, and custom themes
 - **Automatic Detection** - Intelligent color support detection for different environments
 - **Type Safety** - Full TypeScript support with comprehensive type definitions
 - **Cross-Platform** - Works in Node.js, browsers, and web workers
@@ -28,6 +28,28 @@ Chromacon is a powerful, TypeScript/JavaScript library for adding colors and tex
 ## API Reference
 
 ### [Core API Reference](https://nevware21.github.io/chromacon/typedoc/core/index.html)
+
+### [HTML Theme API Reference](https://nevware21.github.io/chromacon/typedoc/html/index.html)
+
+The `@nevware21/chromacon-html` package, with the HTML theme, `ansiToHtml()` and `createAnsiToHtmlParser()`.
+
+### [Markdown Theme API Reference](https://nevware21.github.io/chromacon/typedoc/markdown/index.html)
+
+The `@nevware21/chromacon-markdown` package, with the Markdown theme, `createMarkdownTheme()`, `setMarkdownHost()`, `getMarkdownHost()`, `escapeMarkdown()` and `toMarkdownCell()`.
+
+### [Palette Themes API Reference](https://nevware21.github.io/chromacon/typedoc/palette/index.html)
+
+The `@nevware21/chromacon-palette` package, with the low-light and color blind themes, their palettes, `createPaletteTheme()` and `createPaletteColorMap()`.
+
+### [Phosphor Themes API Reference](https://nevware21.github.io/chromacon/typedoc/phosphor/index.html)
+
+The `@nevware21/chromacon-phosphor` package, with the green, amber and white themes and the phosphor color maps.
+
+### [Plain Theme API Reference](https://nevware21.github.io/chromacon/typedoc/plain/index.html)
+
+The `@nevware21/chromacon-plain` package, with the plain text theme.
+
+The `@nevware21/chromacon-themes` package includes (and registers) all of the themes from these packages.
 
 ## Quick Example
 
@@ -54,6 +76,7 @@ npm install @nevware21/chromacon
 
 - **[Complete Documentation & Examples](https://github.com/nevware21/chromacon/blob/main/README.md)** - Full README with comprehensive examples and API reference
 - **[Usage Examples](UsageExamples.md)** - Detailed usage patterns and examples
+- **[Themes and HTML Output](Themes.md)** - The HTML, Markdown, plain text, low-light, color blind, green screen, amber screen and white screen themes, converting ANSI output to HTML, and screenshots of each theme
 - **[TypeDoc API Reference](https://nevware21.github.io/chromacon/#api-reference)** - Generated API documentation with detailed type information
 - **[NPM Package](https://www.npmjs.com/package/@nevware21/chromacon)** - Install and package information
 - **[GitHub Repository](https://github.com/nevware21/chromacon)** - Source code, issues, and contributions
@@ -62,6 +85,7 @@ npm install @nevware21/chromacon
 
 - [Installation Guide](https://github.com/nevware21/chromacon/blob/main/README.md#installation)
 - [Usage Examples](UsageExamples.md)
+- [Themes and HTML Output](Themes.md)
 - [Browser Support](https://github.com/nevware21/chromacon/blob/main/README.md#browser-support)
 - [TypeScript Support](https://github.com/nevware21/chromacon/blob/main/README.md#typescript-support)
 - [Contributing Guide](https://github.com/nevware21/chromacon/blob/main/CONTRIBUTING.md)
