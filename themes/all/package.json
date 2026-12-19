@@ -124,7 +124,7 @@
         "karma-spec-reporter": "^0.0.37",
         "karma-typescript": "^5.5.3",
         "karma-coverage": "^2.2.0",
-        "mocha": "^10.0.0",
+        "mocha": "^12.0.3",
         "nyc": "^18.0.0",
         "puppeteer": "25.19.0",
         "rollup": "^4.53.3",
@@ -133,9 +133,9 @@
         "rollup-plugin-cleanup": "^3.2.1",
         "rollup-plugin-sourcemaps": "^0.6.3",
         "sinon": "^22.0.0",
-        "ts-mocha": "^10.0.0",
+        "ts-mocha": "^11.1.0",
         "typedoc": "^0.28.15",
-        "typescript": "~5.2.2",
+        "typescript": "~6.0.3",
         "uglify-js": "^3.15.5",
         "copyfiles": "^2.4.1"
     }
