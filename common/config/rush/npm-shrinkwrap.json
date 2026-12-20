@@ -46,7 +46,7 @@
         "karma-typescript": "^5.5.3",
         "mocha": "^10.0.0",
         "nyc": "^18.0.0",
-        "puppeteer": "25.19.0",
+        "puppeteer": "26.2.0",
         "rollup": "^4.53.3",
         "rollup-plugin-cleanup": "^3.2.1",
         "rollup-plugin-istanbul": "^6.0.0",
@@ -688,11 +688,11 @@
       }
     },
     "node_modules/@puppeteer/browsers": {
-      "version": "3.3.0",
-      "resolved": "https://registry.npmjs.org/@puppeteer/browsers/-/browsers-3.3.0.tgz",
-      "integrity": "sha512-ZiOVHQ5KmsinwZJMwRc/a3xsGHbi9dRuAyf2gq4i9J5vRaI4r7SSIaJUniF1JVClG+qNoVdtBBWfL08N9Oib6g==",
+      "version": "3.3.3",
+      "resolved": "https://registry.npmjs.org/@puppeteer/browsers/-/browsers-3.3.3.tgz",
+      "integrity": "sha512-Spnk3z9f0kdpv2MDtrYKLBgfiOHZS8VpoSPUMRtvNSByTR6cwZqNoQkHebwKTfFiKhzYrFJs4TvEnegFjGAf2g==",
       "dependencies": {
-        "modern-tar": "^0.8.6",
+        "modern-tar": "^0.8.7",
         "yargs": "^18.0.0"
       },
       "bin": {
@@ -1304,7 +1304,7 @@
     "node_modules/@rush-temp/chromacon": {
       "version": "0.0.0",
       "resolved": "file:projects/chromacon.tgz",
-      "integrity": "sha512-TjN1MdoU9dQ/lzp9SeKnairSOiYzo2yz6sPoBEOXHVLvDOjhUKliRRjHv2A+GHXlzevIiTeWjltbHE0E2BK4+A==",
+      "integrity": "sha512-2bkkQHoEztoIsUWWINIJ0VGdZcmSMWJCCB/4Fy1hLYIFDW86SAYlhZ8gHvVLKDd6dqGMVEzxNJ8oSgP5DvWiww==",
       "dependencies": {
         "@istanbuljs/nyc-config-typescript": "^1.0.2",
         "@microsoft/api-extractor": "^7.34.4",
@@ -1337,7 +1337,7 @@
         "karma-typescript": "^5.5.3",
         "mocha": "^10.0.0",
         "nyc": "^18.0.0",
-        "puppeteer": "25.19.0",
+        "puppeteer": "26.2.0",
         "rollup": "^4.53.3",
         "rollup-plugin-cleanup": "^3.2.1",
         "rollup-plugin-istanbul": "^6.0.0",
@@ -1353,7 +1353,7 @@
     "node_modules/@rush-temp/chromacon-html": {
       "version": "0.0.0",
       "resolved": "file:projects/chromacon-html.tgz",
-      "integrity": "sha512-e8TstSVh6BpoMKvjCNWSqV99OVJdo7BSuufhvlDhXuTGY1eoTH2G7cEHTdwCAhUp1bjCNf04lyZ7PZby41EeFQ==",
+      "integrity": "sha512-9oFsRbfPMscHCd3ITYc3ywMqplPCKybE6DfjqcWREiVRx+PEjCKhRcHFTZjEcX4GwP4eBnjsj928hIcGsBIkuA==",
       "dependencies": {
         "@istanbuljs/nyc-config-typescript": "^1.0.2",
         "@microsoft/api-extractor": "^7.34.4",
@@ -1386,7 +1386,7 @@
         "karma-typescript": "^5.5.3",
         "mocha": "^10.0.0",
         "nyc": "^18.0.0",
-        "puppeteer": "25.19.0",
+        "puppeteer": "26.2.0",
         "rollup": "^4.53.3",
         "rollup-plugin-cleanup": "^3.2.1",
         "rollup-plugin-istanbul": "^6.0.0",
@@ -1402,7 +1402,7 @@
     "node_modules/@rush-temp/chromacon-markdown": {
       "version": "0.0.0",
       "resolved": "file:projects/chromacon-markdown.tgz",
-      "integrity": "sha512-2t/RINn7nHzPsjSdIXBJbz1UfLVeVDYUIAo/K9nOXc28w3iruZJ31lOSfBoyBf0wfywjTSu6X2OxffpAqxOvtg==",
+      "integrity": "sha512-7USsI+/p3USfzMT9YpjAXrDHdMMUepvkMrbFMvqn/fWjciqLKP7CvXb5kCNaPnuy8iN57k+W/UWURJvvgGA5gw==",
       "dependencies": {
         "@istanbuljs/nyc-config-typescript": "^1.0.2",
         "@microsoft/api-extractor": "^7.34.4",
@@ -1435,7 +1435,7 @@
         "karma-typescript": "^5.5.3",
         "mocha": "^10.0.0",
         "nyc": "^18.0.0",
-        "puppeteer": "25.19.0",
+        "puppeteer": "26.2.0",
         "rollup": "^4.53.3",
         "rollup-plugin-cleanup": "^3.2.1",
         "rollup-plugin-istanbul": "^6.0.0",
@@ -1451,7 +1451,7 @@
     "node_modules/@rush-temp/chromacon-palette": {
       "version": "0.0.0",
       "resolved": "file:projects/chromacon-palette.tgz",
-      "integrity": "sha512-SB7lSDq9wZ7PQJ7LHBqN6KpKm4wocSjiSBOW29+JLeYs7tyjDn1Fnlfpu4iM4UJmJ9lfSZCPNiDJDyOXNGNSaA==",
+      "integrity": "sha512-jJpQ62I7vNVA39KEPV4fmOtBo4NMKmmXR0bSQyy5Bje6Zr8Avo5xCOeb2tLVvOMosauWhrazHqobPAyvvWJANQ==",
       "dependencies": {
         "@istanbuljs/nyc-config-typescript": "^1.0.2",
         "@microsoft/api-extractor": "^7.34.4",
@@ -1484,7 +1484,7 @@
         "karma-typescript": "^5.5.3",
         "mocha": "^10.0.0",
         "nyc": "^18.0.0",
-        "puppeteer": "25.19.0",
+        "puppeteer": "26.2.0",
         "rollup": "^4.53.3",
         "rollup-plugin-cleanup": "^3.2.1",
         "rollup-plugin-istanbul": "^6.0.0",
@@ -1500,7 +1500,7 @@
     "node_modules/@rush-temp/chromacon-phosphor": {
       "version": "0.0.0",
       "resolved": "file:projects/chromacon-phosphor.tgz",
-      "integrity": "sha512-E572zbjQl+FR0lkztY1NvJVPRjSUz3zS0vvQv++h2Fs8XjO61OMTDgivEmpYt1GXkRfLjFeYzhGeC9e/MRKowQ==",
+      "integrity": "sha512-5LTpBnTq7Kv0C/LolS6jZCV5ySDajspNQZUUaPk0rFahm7p/1WxEzsPWV+03Pxe6MO6gcOeoiKSQCZ8GjQ4R0w==",
       "dependencies": {
         "@istanbuljs/nyc-config-typescript": "^1.0.2",
         "@microsoft/api-extractor": "^7.34.4",
@@ -1533,7 +1533,7 @@
         "karma-typescript": "^5.5.3",
         "mocha": "^10.0.0",
         "nyc": "^18.0.0",
-        "puppeteer": "25.19.0",
+        "puppeteer": "26.2.0",
         "rollup": "^4.53.3",
         "rollup-plugin-cleanup": "^3.2.1",
         "rollup-plugin-istanbul": "^6.0.0",
@@ -1549,7 +1549,7 @@
     "node_modules/@rush-temp/chromacon-plain": {
       "version": "0.0.0",
       "resolved": "file:projects/chromacon-plain.tgz",
-      "integrity": "sha512-9o9DmGwX8UYhEbvJiT1BEyhAZzxRpQPGYoS39/q+2x2eyr6yhWjnHXdqvxm1QwN3JpMqyDSFnNTUnz7DUxSNpQ==",
+      "integrity": "sha512-mpbIs+HepR9ouKXUifZAJ8t484UAcGGL3b9DvytgjRcCDnp0JieXI4DxOmCpWQlI8+5kKJXqThkvfvWNBFJK7g==",
       "dependencies": {
         "@istanbuljs/nyc-config-typescript": "^1.0.2",
         "@microsoft/api-extractor": "^7.34.4",
@@ -1582,7 +1582,7 @@
         "karma-typescript": "^5.5.3",
         "mocha": "^10.0.0",
         "nyc": "^18.0.0",
-        "puppeteer": "25.19.0",
+        "puppeteer": "26.2.0",
         "rollup": "^4.53.3",
         "rollup-plugin-cleanup": "^3.2.1",
         "rollup-plugin-istanbul": "^6.0.0",
@@ -1598,7 +1598,7 @@
     "node_modules/@rush-temp/chromacon-themes": {
       "version": "0.0.0",
       "resolved": "file:projects/chromacon-themes.tgz",
-      "integrity": "sha512-yHfBJt29zaEIp5WLr2YIZgyVbi9K2SwM0fCG+tgo5nqT7p3NM/DjA7LNXwqZ0yuJRZGWWuk6UPV1lQQx6YjFaw==",
+      "integrity": "sha512-7N+ImjPzS3B5SAhKIDU7qrG1da240MdG9Pd84wwaSToj3aZEhAmAjxy72q99++u82ldR2FhG0s7iD3q+LIeIVg==",
       "dependencies": {
         "@istanbuljs/nyc-config-typescript": "^1.0.2",
         "@microsoft/api-extractor": "^7.34.4",
@@ -1631,7 +1631,7 @@
         "karma-typescript": "^5.5.3",
         "mocha": "^10.0.0",
         "nyc": "^18.0.0",
-        "puppeteer": "25.19.0",
+        "puppeteer": "26.2.0",
         "rollup": "^4.53.3",
         "rollup-plugin-cleanup": "^3.2.1",
         "rollup-plugin-istanbul": "^6.0.0",
@@ -3276,9 +3276,9 @@
       }
     },
     "node_modules/devtools-protocol": {
-      "version": "0.0.1724436",
-      "resolved": "https://registry.npmjs.org/devtools-protocol/-/devtools-protocol-0.0.1724436.tgz",
-      "integrity": "sha512-GcO1782pvzpmY4pQO1zjr8WZ95Wv8GodOs0v5J9QWwLGulTzfYIYECEd9iUsnqJmcehu+VMKxZquvjY8T2jhAA=="
+      "version": "0.0.1756183",
+      "resolved": "https://registry.npmjs.org/devtools-protocol/-/devtools-protocol-0.0.1756183.tgz",
+      "integrity": "sha512-ZRO5szxXXxeeNmZUfcbfsOan1hXrnluXbFxyYUDUeXrEGn1uUEgMueLfqzOPgWHHiMj0/j67OufnzNY366ccpQ=="
     },
     "node_modules/di": {
       "version": "0.0.1",
@@ -7161,17 +7161,17 @@
       }
     },
     "node_modules/puppeteer": {
-      "version": "25.19.0",
-      "resolved": "https://registry.npmjs.org/puppeteer/-/puppeteer-25.19.0.tgz",
-      "integrity": "sha512-38yJg6bAi6TOfQr/UTKllIVfm5zMWxBzURETCF3mzSylKQr9yUMyLz7YMl2yJCgfkJfhRl+j0qeKtm++X4J68w==",
+      "version": "26.2.0",
+      "resolved": "https://registry.npmjs.org/puppeteer/-/puppeteer-26.2.0.tgz",
+      "integrity": "sha512-s5cAuGAVdCHwvEEnBnK4mlqLB+PJ1YJrNbjZt9Krq9fQTF8/jYy4VPpOH/pCxjm8OFnl3zcLQxwF/SmeoGEHjw==",
       "hasInstallScript": true,
       "dependencies": {
-        "@puppeteer/browsers": "3.3.0",
+        "@puppeteer/browsers": "3.3.3",
         "chromium-bidi": "157.0.8090-0",
-        "devtools-protocol": "0.0.1724436",
+        "devtools-protocol": "0.0.1756183",
         "lilconfig": "^3.1.5",
-        "puppeteer-core": "25.19.0",
-        "typed-query-selector": "^2.12.3"
+        "puppeteer-core": "26.2.0",
+        "typed-query-selector": "^2.12.4"
       },
       "bin": {
         "puppeteer": "lib/puppeteer/node/cli.js"
@@ -7181,16 +7181,16 @@
       }
     },
     "node_modules/puppeteer-core": {
-      "version": "25.19.0",
-      "resolved": "https://registry.npmjs.org/puppeteer-core/-/puppeteer-core-25.19.0.tgz",
-      "integrity": "sha512-F4pw8kpSczJS3TCHBw7/qskDxv4cMj09oOv7BwhHGYOerxLF1Sk2t4tpWlLvy6Vx/mM6TuqkDj4j0j3PRN1FiA==",
+      "version": "26.2.0",
+      "resolved": "https://registry.npmjs.org/puppeteer-core/-/puppeteer-core-26.2.0.tgz",
+      "integrity": "sha512-MZeTcd4GyhaKvARtB5evhyVeqnHiGa8Y5X5T98DBJvAA6T2iVr+vDkt5j0PdUi/5m9WZYTspmKbvSkp4jH9d9Q==",
       "dependencies": {
-        "@puppeteer/browsers": "3.3.0",
+        "@puppeteer/browsers": "3.3.3",
         "chromium-bidi": "157.0.8090-0",
-        "devtools-protocol": "0.0.1724436",
-        "typed-query-selector": "^2.12.3",
+        "devtools-protocol": "0.0.1756183",
+        "typed-query-selector": "^2.12.4",
         "webdriver-bidi-protocol": "1.0.2",
-        "ws": "^8.23.0"
+        "ws": "^8.23.1"
       },
       "engines": {
         "node": ">=22.12.0"
