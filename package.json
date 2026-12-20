@@ -101,7 +101,7 @@
     },
     "devDependencies": {
         "@istanbuljs/nyc-config-typescript": "^1.0.2",
-        "@microsoft/rush": "5.182.1",
+        "@microsoft/rush": "5.182.2",
         "@nevware21/grunt-eslint-ts": "^0.5.1",
         "@nevware21/grunt-ts-plugin": "^0.5.1",
         "@nevware21/coverage-tools": ">= 0.1.4 < 2.x",
@@ -124,7 +124,7 @@
         "grunt-cli": "^1.4.3",
         "markdown-it": "^14.3.0",
         "nyc": "^18.0.0",
-        "puppeteer": "25.19.0",
+        "puppeteer": "26.2.0",
         "size-limit": "13.1.1",
         "typedoc": "^0.28.15",
         "typedoc-github-theme": "^0.4.0",
